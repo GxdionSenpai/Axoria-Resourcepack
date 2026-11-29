@@ -1,4 +1,4 @@
-"""Source-sampled star key silhouette, with four Axoria recolors."""
+"""Compact upright star key based on the supplied pixel-art reference."""
 from PIL import Image
 from io import BytesIO
 
@@ -10,50 +10,45 @@ PALETTES={
  "mythical":("#19191e","#2b2c33","#484951","#70727b","#a6a9b0","#121218","#22232b","#383943","#555761","#858893"),
 }
 
-from math import sin, cos, pi
-from PIL import ImageDraw, ImageFilter
+ART=[
+  "...............",
+  ".......B.......",
+  "......BDB......",
+  "......BDB......",
+  ".....BCDCB.....",
+  ".BBBBCCDDCBBBB.",
+  ".BDDDDDDDDCCCB.",
+  "..BCDDDCDDCCB..",
+  "...BCDDDDCCB...",
+  "....BCDDDCB....",
+  "...BCDDCDCCB...",
+  "...BDCB.BCDB...",
+  "..BDB.....BDB..",
+  "..BB..aba..BB..",
+  "......bda......",
+  "......bda......",
+  "......bda......",
+  "......bda......",
+  "......bdaa.....",
+  "......bdcba....",
+  "......bda......",
+  "......bdaa.....",
+  "......bdecba...",
+  "......bddcba...",
+  "......aaaaaa...",
+  "..............."
+]
 
 def render_key(tier):
-    # Regular five-point star: all tips use the same radius and angular spacing.
-    # Rasterize at native pixel resolution, not by rotating the skewed reference.
     palette=dict(zip("ABCDEabcde",PALETTES[tier]))
     im=Image.new("RGBA",(32,32),(0,0,0,0))
-    d=ImageDraw.Draw(im)
-    # Straight, centered shaft, with the original right-facing stepped bit.
-    d.polygon([(12,16),(19,16),(19,24),(23,24),(23,27),(20,27),(20,28),(23,28),(23,31),(12,31)],fill=palette["a"])
-    d.polygon([(13,17),(18,17),(18,25),(22,25),(22,26),(19,26),(19,29),(22,29),(22,30),(13,30)],fill=palette["b"])
-    d.rectangle((14,18,16,29),fill=palette["c"])
-    d.line([(14,18),(14,29),(20,29)],fill=palette["d"])
-    d.line([(15,19),(15,25)],fill=palette["e"])
-    d.line([(17,25),(21,25)],fill=palette["c"])
-    # Five equal-length points at 72-degree intervals, upright and centered.
-    mask=Image.new("L",(32,32),0)
-    pts=[]
-    for i in range(10):
-        angle=-pi/2+i*pi/5
-        radius=13.2 if i%2==0 else 6.0
-        pts.append((15.5+radius*cos(angle),13.5+radius*sin(angle)))
-    ImageDraw.Draw(mask).polygon(pts,fill=255)
-    # Explicit mirror on the pixel grid avoids left/right rounding artifacts.
-    for y in range(32):
-        for x in range(16):
-            v=max(mask.getpixel((x,y)),mask.getpixel((31-x,y)))
-            mask.putpixel((x,y),v)
-            mask.putpixel((31-x,y),v)
-    inner=mask.filter(ImageFilter.MinFilter(3))
-    for y in range(32):
-        for x in range(32):
-            if not mask.getpixel((x,y)):
-                continue
-            if not inner.getpixel((x,y)):
-                color=palette["B"] if not mask.getpixel((x,max(0,y-1))) or (x>0 and not mask.getpixel((x-1,y))) else palette["A"]
-            else:
-                # Consistent top-left metallic lighting, without stray pixels.
-                color=palette["D"] if x+y<26 else palette["C"]
-                if x+y<19: color=palette["E"]
-                elif x+y>39: color=palette["B"]
-            im.putpixel((x,y),tuple(int(color[i:i+2],16) for i in (1,3,5))+(255,))
-    # Native pixels map to exact 2x2 texels, with no uneven scaling.
+    for y,row in enumerate(ART):
+        assert len(row)==15
+        for x,c in enumerate(row):
+            if c!=".":
+                h=palette[c]
+                im.putpixel((x+8,y+3),tuple(int(h[i:i+2],16) for i in (1,3,5))+(255,))
+    # Equal square texels, compact head and long upright shaft like reference 1.
     canvas=im.resize((64,64),Image.Resampling.NEAREST)
     assert {p[3] for p in canvas.getdata()}=={0,255}
     out=BytesIO();canvas.save(out,format="PNG",optimize=True)
