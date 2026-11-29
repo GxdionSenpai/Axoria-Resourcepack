@@ -11,8 +11,8 @@ PALETTES={
 }
 
 # Front-facing, compact five-point head and separate metal shaft.
-STAR=["......B......","......D......",".....BEB.....",".....BDC.....","BBBBBDEBBBBBB","BDDDEEECCDDCB",".BCCDECCDDCB.","..BCDECCDCB..","...BDECCDB...","..BDDEBCDDB..","..BBB...BBB.."]
-SHAFT=[".....abc.....",".....adc.....",".....bdc.....",".....bdc.....",".....bdcbb...",".....bdcba...",".....bdc.....",".....bdecb...",".....bccba...",".....aaaaa..."]
+STAR=["......B......","......D......",".....BEB.....",".....BDC.....","BBBBBDEBBBBBB","BDDDEEECCDDCB",".BCCDECCDDCB.","..BCDECCDCB..","...BDECCDB...","..BDDEBCDDB..","..BBBBBBBBB.."]
+SHAFT=[".....abc.....",".....adc.....",".....bdc.....",".....bdc.....",".....bdcbb...",".....bdcba...",".....bdcbb...",".....bdecb...",".....bccba...",".....aaaaa..."]
 def render_key(tier):
     palette=dict(zip("ABCDEabcde",PALETTES[tier]))
     im=Image.new("RGBA",(16,20),(0,0,0,0))
