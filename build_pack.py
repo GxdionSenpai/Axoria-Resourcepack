@@ -128,18 +128,9 @@ files["assets/axoria/models/item/eissense.json"] = json.dumps({
 # Three individually readable crate-key rarities. Every painted pixel is
 # fully opaque (alpha 255); only the exterior silhouette is transparent.
 # Never recolor or replace Minecraft's normal trial_key outside CustomModelData.
+from axoria_key_art import render_key
 def create_axoria_key_png(tier):
-    # Source sprites are taken from the previously approved Axoria key
-    # comparison illustration and hand-prepared as crisp 64x64 item sprites.
-    # The silhouette remains pixel-sharp with no partially transparent pixels.
-    raw=base64.b64decode(Path("axoria_key_"+tier+".png.b64").read_text().strip())
-    image=Image.open(BytesIO(raw)).convert("RGBA")
-    if image.size!=(64,64):
-        raise ValueError("Axoria "+tier+" key texture must be exactly 64x64")
-    alphas={a for *_,a in image.getdata()}
-    if not alphas.issubset({0,255}) or 0 not in alphas or 255 not in alphas:
-        raise ValueError("Axoria "+tier+" key must have opaque sprite pixels and a transparent exterior")
-    return raw
+    return render_key(tier)
 
 for rarity in ("normal","epic","legendary","mythical"):
     texture_name="axoria_key_"+rarity
