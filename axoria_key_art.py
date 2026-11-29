@@ -1,133 +1,30 @@
-"""Key sprites reconstructed on the pixel grid of the supplied inventory reference."""
+"""Four recolors of a single hand-pixelled star key, based on the supplied reference."""
 from PIL import Image
 from io import BytesIO
 
-ART={
-  "normal": [
-    "...............",
-    "........AAA....",
-    ".......ABCCD...",
-    "......ABCDAED..",
-    "......AFD.DED..",
-    "......AFDDAED..",
-    ".....AEFABBD...",
-    ".....AGHDDD....",
-    "....AGHD.......",
-    "...AFHD........",
-    "..DCAD.........",
-    ".DBAEED........",
-    ".DBAAFCD.......",
-    "..DDHHD........",
-    "....DD........."
-  ],
-  "legendary": [
-    "...............",
-    ".......AAAA....",
-    "......BCDDEA...",
-    "......BDBAACA..",
-    "......BFG.ACA..",
-    "......BFGGBCA..",
-    ".....BCEBHHBA..",
-    ".....BDHGGGG...",
-    "....HFHG.......",
-    "...HDHG........",
-    ".AAEBG.........",
-    ".AEAHHG........",
-    ".ACAADEG.......",
-    "..GGBBG........",
-    "....GG........."
-  ],
-  "epic": [
-    "..........AAAB.",
-    ".........ACCCB.",
-    "......BBABCCCB.",
-    "......BCBBDEEB.",
-    "......ACBDEEA..",
-    "......AEEAAF...",
-    "......AEBBF....",
-    "...AAADBFF.....",
-    "...ABDBF.......",
-    "...AEBF........",
-    ".BBCBF.........",
-    ".BCBGGF........",
-    ".BCBBHHF.......",
-    "..AAGGF........",
-    "....AA........."
-  ],
-  "mythical": [
-    ".....AAA.......",
-    ".....ABCAAA....",
-    ".....ACBDDDA...",
-    "......ADECFGA..",
-    "....AAADCHFGA..",
-    "....ABBHFFFGA..",
-    ".....AIBHHGA...",
-    "..AAAAGCAAA....",
-    "..ABBDCA.......",
-    "...ADCA........",
-    "..AGAA.........",
-    ".ABCBBA........",
-    ".ABCCDBA.......",
-    "..AABBA........",
-    "....AA........."
-  ]
-}
+ART=[".......OO.......","......OMHO......","......OMLO......",".....OMLLO......","..OOOOMLLMOOOO..",".OMLLLLHLLLMMOO.",".OSMMLHLMMSSOO..","...OMLLLMSO.....","..OMLMSMLMO.....","..OSMOOOSMO.....","....OOMSOO......",".....OLSO.......","....OMLSO.......","....OMLSOO......","...OMLMMMSO.....","...OSMMMMOO.....","....OOOOOO......"]
+# outline, shadow, metal, highlight, brightest
 PALETTES={
-  "normal": [
-    "#421a26",
-    "#57392a",
-    "#8d5950",
-    "#250f15",
-    "#773a31",
-    "#b06c62",
-    "#cfb5ac",
-    "#704139"
-  ],
-  "legendary": [
-    "#532916",
-    "#6f4721",
-    "#db7300",
-    "#fce939",
-    "#fcaf00",
-    "#eefcd7",
-    "#321915",
-    "#a45b00"
-  ],
-  "epic": [
-    "#411e6f",
-    "#6f4097",
-    "#b18cf0",
-    "#fcfcfc",
-    "#f0c9fc",
-    "#280a37",
-    "#7568b6",
-    "#c761d8"
-  ],
-  "mythical": [
-    "#321127",
-    "#a02b73",
-    "#62264f",
-    "#ed5db9",
-    "#ffd1ee",
-    "#230b20",
-    "#b93f9a",
-    "#ff9fda",
-    "#742b64"
-  ]
+ "normal":("#49271d","#78432c","#b77649","#e1a76d","#ffe0a3"),
+ "epic":("#29163d","#512b76","#8952ba","#bd89e8","#ead1ff"),
+ "legendary":("#572619","#a14a21","#dc9226","#ffc74e","#fff0a1"),
+ "mythical":("#151419","#27252e","#44434d","#686773","#a09faa"),
 }
 
 def render_key(tier):
-    rows=ART[tier]
-    assert len(rows)==15 and all(len(row)==15 for row in rows)
-    colors=PALETTES[tier]
-    im=Image.new("RGBA",(16,16),(0,0,0,0))
-    for y,row in enumerate(rows):
+    assert all(len(row)==16 for row in ART)
+    palette=dict(zip("OSMLH",PALETTES[tier]))
+    im=Image.new("RGBA",(18,18),(0,0,0,0))
+    for y,row in enumerate(ART):
         for x,c in enumerate(row):
-            if c!=".":
-                rgb=colors[ord(c)-65].lstrip("#")
-                im.putpixel((x,y),tuple(int(rgb[i:i+2],16) for i in (0,2,4))+(255,))
+            if c==".":
+                continue
+            color=palette[c]
+            if tier=="legendary" and y in (7,8) and x in (6,7,8) and c in "MLH":
+                color={"M":"#b82d24","L":"#e74b32","H":"#ff9270"}[c]
+            im.putpixel((x+1,y),tuple(int(color[i:i+2],16) for i in (1,3,5))+(255,))
+    # Preserve individual square pixels. All four keys share exactly one silhouette.
     im=im.resize((64,64),Image.Resampling.NEAREST)
     assert {p[3] for p in im.getdata()}=={0,255}
-    out=BytesIO()
-    im.save(out,format="PNG",optimize=True)
+    out=BytesIO();im.save(out,format="PNG",optimize=True)
     return out.getvalue()
