@@ -1,30 +1,28 @@
-"""Four recolors of a single hand-pixelled star key, based on the supplied reference."""
+"""Source-sampled star key silhouette, with four Axoria recolors."""
 from PIL import Image
 from io import BytesIO
 
-ART=[".......OO.......","......OMHO......","......OMLO......",".....OMLLO......","..OOOOMLLMOOOO..",".OMLLLLHLLLMMOO.",".OSMMLHLMMSSOO..","...OMLLLMSO.....","..OMLMSMLMO.....","..OSMOOOSMO.....","....OOMSOO......",".....OLSO.......","....OMLSO.......","....OMLSOO......","...OMLMMMSO.....","...OSMMMMOO.....","....OOOOOO......"]
-# outline, shadow, metal, highlight, brightest
+ART=[".......BB......","......BDDB.....",".....ACDDBA....",".BBBBCDDCCAAAA.",".BDDDDDBBCCDDBA",".ABCDDDBBBCCB.A",".AABBDDCCBBBA..","..ABDDCBCDBA...",".BDDDDabCCDBA..",".BBBB.cbABBBA..",".AAAaccbaAAAA..","....bdbaa......","....bdbaa......","....cedcbaa....","....cedbb.a....","....ceecbb.....","...ccdddcbb....","....bcccbba...."]
+# Uppercase = star metal, lowercase = shaft. Same sampled shape for every tier.
 PALETTES={
- "normal":("#49271d","#78432c","#b77649","#e1a76d","#ffe0a3"),
- "epic":("#29163d","#512b76","#8952ba","#bd89e8","#ead1ff"),
- "legendary":("#572619","#a14a21","#dc9226","#ffc74e","#fff0a1"),
- "mythical":("#151419","#27252e","#44434d","#686773","#a09faa"),
+ "normal":("#57301d","#824629","#af7040","#d89a60","#ffe1ae","#38231d","#62402b","#976449","#bf8b60","#eac19a"),
+ "epic":("#39214e","#58317a","#8653af","#b980e1","#e6c4ff","#21132f","#44285e","#69458f","#986dc3","#d2a9fa"),
+ "legendary":("#7c4014","#ad6819","#e3a42a","#ffdb68","#fff2b0","#4a1616","#8b2822","#c74330","#ed6949","#ffb48b"),
+ "mythical":("#19191e","#2b2c33","#484951","#70727b","#a6a9b0","#121218","#22232b","#383943","#555761","#858893"),
 }
 
 def render_key(tier):
-    assert all(len(row)==16 for row in ART)
-    palette=dict(zip("OSMLH",PALETTES[tier]))
-    im=Image.new("RGBA",(18,18),(0,0,0,0))
+    im=Image.new("RGBA",(16,20),(0,0,0,0))
+    palette=dict(zip("ABCDEabcde",PALETTES[tier]))
     for y,row in enumerate(ART):
+        assert len(row)==15
         for x,c in enumerate(row):
-            if c==".":
-                continue
-            color=palette[c]
-            if tier=="legendary" and y in (7,8) and x in (6,7,8) and c in "MLH":
-                color={"M":"#b82d24","L":"#e74b32","H":"#ff9270"}[c]
-            im.putpixel((x+1,y),tuple(int(color[i:i+2],16) for i in (1,3,5))+(255,))
-    # Preserve individual square pixels. All four keys share exactly one silhouette.
-    im=im.resize((64,64),Image.Resampling.NEAREST)
-    assert {p[3] for p in im.getdata()}=={0,255}
-    out=BytesIO();im.save(out,format="PNG",optimize=True)
+            if c!=".":
+                h=palette[c]
+                im.putpixel((x,y+1),tuple(int(h[i:i+2],16) for i in (1,3,5))+(255,))
+    # Scale uniformly, keeping the proportions of the source crop.
+    canvas=Image.new("RGBA",(64,64),(0,0,0,0))
+    canvas.paste(im.resize((48,60),Image.Resampling.NEAREST),(8,2))
+    assert {p[3] for p in canvas.getdata()}=={0,255}
+    out=BytesIO();canvas.save(out,format="PNG",optimize=True)
     return out.getvalue()
