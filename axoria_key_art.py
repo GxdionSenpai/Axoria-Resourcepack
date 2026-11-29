@@ -2,7 +2,7 @@
 from PIL import Image
 from io import BytesIO
 
-ART=[".......BB......","......BDDB.....","......BDDB.....","..BBBBCDDCBBB..",".BCDDDDDDCCCBBA",".ABCDDDEDDCBBA.","..ABDDDDDCBA...","...BCDDDDCB....","..BCDDCCDDCB...","..BDDCabCDDB...","..BBAcbbaABB...","....bdbaa......","....bdbaa......","....cedcbaa....","....cedbb......","....ceecbba....","...ccdddcbb....","...bccccbba...."]
+ART=[".......BB......","......BDDB.....","......BDDB.....","..BBBBCDDCBBB..",".BCDDDDDDCCDCB.",".ABCDDDEDDCBBA.","..ABDDDDDCBA...","...BCDDDDCB....","..BCDDCCDDCB...","..BDDCaaCDDB...","..BBAabbaABB...",".....bdbaa.....",".....bdbaa.....",".....cedcba....",".....cedcbbb...",".....cedcbaa...",".....ceecbbb...",".....bccccba...",".....bbbbbbb..."]
 # Uppercase = star metal, lowercase = shaft. Same sampled shape for every tier.
 PALETTES={
  "normal":("#57301d","#824629","#af7040","#d89a60","#ffe1ae","#38231d","#62402b","#976449","#bf8b60","#eac19a"),
@@ -19,7 +19,7 @@ def render_key(tier):
         for x,c in enumerate(row):
             if c!=".":
                 h=palette[c]
-                im.putpixel((x,y+1),tuple(int(h[i:i+2],16) for i in (1,3,5))+(255,))
+                im.putpixel((x,y),tuple(int(h[i:i+2],16) for i in (1,3,5))+(255,))
     # Scale uniformly, keeping the proportions of the source crop.
     canvas=Image.new("RGBA",(64,64),(0,0,0,0))
     canvas.paste(im.resize((48,60),Image.Resampling.NEAREST),(8,2))
