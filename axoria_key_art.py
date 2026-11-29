@@ -2,7 +2,7 @@
 from PIL import Image
 from io import BytesIO
 
-ART=[".......BB......","......BDDB.....",".....ACDDBA....",".BBBBCDDCCAAAA.",".BDDDDDBBCCDDBA",".ABCDDDBBBCCB.A",".AABBDDCCBBBA..","..ABDDCBCDBA...",".BDDDDabCCDBA..",".BBBB.cbABBBA..",".AAAaccbaAAAA..","....bdbaa......","....bdbaa......","....cedcbaa....","....cedbb.a....","....ceecbb.....","...ccdddcbb....","....bcccbba...."]
+ART=[".......BB......","......BDDB.....","......BDDB.....","..BBBBCDDCBBB..",".BCDDDDDDCCCBBA",".ABCDDDEDDCBBA.","..ABDDDDDCBA...","...BCDDDDCB....","..BCDDCCDDCB...","..BDDCabCDDB...","..BBAcbbaABB...","....bdbaa......","....bdbaa......","....cedcbaa....","....cedbb......","....ceecbba....","...ccdddcbb....","...bccccbba...."]
 # Uppercase = star metal, lowercase = shaft. Same sampled shape for every tier.
 PALETTES={
  "normal":("#57301d","#824629","#af7040","#d89a60","#ffe1ae","#38231d","#62402b","#976449","#bf8b60","#eac19a"),
