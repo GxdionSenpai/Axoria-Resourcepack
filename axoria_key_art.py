@@ -10,46 +10,22 @@ PALETTES={
  "mythical":("#19191e","#2b2c33","#484951","#70727b","#a6a9b0","#121218","#22232b","#383943","#555761","#858893"),
 }
 
-ART=[
-  "...............",
-  ".......B.......",
-  "......BDB......",
-  "......BDB......",
-  ".....BCDCB.....",
-  ".BBBBCCDDCBBBB.",
-  ".BDDDDDDDDCCCB.",
-  "..BCDDDCDDCCB..",
-  "...BCDDDDCCB...",
-  "....BCDDDCB....",
-  "...BCDDCDCCB...",
-  "...BDCB.BCDB...",
-  "..BDB.....BDB..",
-  "..BB..aba..BB..",
-  "......bda......",
-  "......bda......",
-  "......bda......",
-  "......bda......",
-  "......bdaa.....",
-  "......bdcba....",
-  "......bda......",
-  "......bdaa.....",
-  "......bdecba...",
-  "......bddcba...",
-  "......aaaaaa...",
-  "..............."
-]
-
+# Front-facing, compact five-point head and separate metal shaft.
+STAR=["......B......","......D......",".....BEB.....",".....BDC.....","BBBBBDEBBBBBB","BDDDEEECCDDCB",".BCCDECCDDCB.","..BCDECCDCB..","...BDECCDB...","..BDDEBCDDB..","..BBB...BBB.."]
+SHAFT=[".....abc.....",".....adc.....",".....bdc.....",".....bdc.....",".....bdcbb...",".....bdcba...",".....bdc.....",".....bdecb...",".....bccba...",".....aaaaa..."]
 def render_key(tier):
     palette=dict(zip("ABCDEabcde",PALETTES[tier]))
-    im=Image.new("RGBA",(32,32),(0,0,0,0))
-    for y,row in enumerate(ART):
-        assert len(row)==15
-        for x,c in enumerate(row):
-            if c!=".":
-                h=palette[c]
-                im.putpixel((x+8,y+3),tuple(int(h[i:i+2],16) for i in (1,3,5))+(255,))
-    # Equal square texels, compact head and long upright shaft like reference 1.
-    canvas=im.resize((64,64),Image.Resampling.NEAREST)
+    im=Image.new("RGBA",(16,20),(0,0,0,0))
+    def paint(rows,offset):
+        for y,row in enumerate(rows):
+            for x,c in enumerate(row):
+                if c!=".":
+                    h=palette[c]
+                    im.putpixel((x+1,y+offset),tuple(int(h[i:i+2],16) for i in (1,3,5))+(255,))
+    paint(SHAFT,9)
+    paint(STAR,0)
+    canvas=Image.new("RGBA",(64,64),(0,0,0,0))
+    canvas.paste(im.resize((48,60),Image.Resampling.NEAREST),(8,2))
     assert {p[3] for p in canvas.getdata()}=={0,255}
     out=BytesIO();canvas.save(out,format="PNG",optimize=True)
     return out.getvalue()
