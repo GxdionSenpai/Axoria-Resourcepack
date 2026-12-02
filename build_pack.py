@@ -1075,6 +1075,25 @@ elements=separate_treasure_faces(elements)
 files["assets/axoria/models/item/treasure_chest.json"]=json.dumps({"textures":{"chest":"axoria:block/treasure_chest","particle":"axoria:block/treasure_chest"},"elements":elements}).encode()
 files["assets/axoria/items/treasure_chest.json"]=json.dumps({"model":{"type":"minecraft:model","model":"axoria:item/treasure_chest"}}).encode()
 
+# Santa's Advent NPC greeting, played only when the server sends the greeting.
+santa_greeting = Path(__file__).resolve().parent / "audio" / "santa_greeting.ogg"
+if santa_greeting.is_file():
+    raw = santa_greeting.read_bytes()
+    if not raw.startswith(b"OggS") or b"\x01vorbis" not in raw[:65536]:
+        raise RuntimeError("Invalid Santa greeting: expected Ogg Vorbis")
+    for namespace, event, asset in (
+        ("axoria", "advent.santa_greeting", "advent/santa_greeting"),
+        ("minecraft", "axoria.advent.santa_greeting", "axoria/advent/santa_greeting"),
+    ):
+        files[f"assets/{namespace}/sounds/{asset}.ogg"] = raw
+        definitions_path = f"assets/{namespace}/sounds.json"
+        definitions = json.loads(files.get(definitions_path, b"{}"))
+        definitions[event] = {"sounds": [{"name": f"{namespace}:{asset}", "stream": True, "attenuation_distance": 64}]}
+        files[definitions_path] = json.dumps(definitions).encode()
+    print("Verified Santa greeting:", len(raw), "bytes")
+else:
+    print("WARNING: audio/santa_greeting.ogg missing; Santa voice not included")
+
 # Optional recorded Elder Guardian introduction.
 # GxdionSenpai story voice lines: optional until each recording is supplied.
 # Keep existing Elder Guardian voices and all other sound definitions.
