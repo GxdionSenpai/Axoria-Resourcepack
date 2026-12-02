@@ -1210,6 +1210,60 @@ with tempfile.TemporaryDirectory() as temp:
                 quality=3, loop=True)
 files["assets/minecraft/sounds.json"] = json.dumps(music_definitions).encode()
 print("Generated cinematic music intro, continuation and position-matched endings.")
+# Gold luxury portal: a separate item model, never override the vanilla portal.
+# Opaque animated pixel-art surface with two interleaved, looping spiral fields.
+# If the source pack already provides a vertical portal animation, recolor its
+# original frames instead of generating new artwork.
+def gold_portal_texture():
+    source_texture = files.get("assets/minecraft/textures/block/nether_portal.png")
+    if source_texture:
+        original = Image.open(BytesIO(source_texture)).convert("RGBA")
+        if original.width > 0 and original.height % original.width == 0:
+            image = Image.new("RGBA", original.size)
+            for y in range(original.height):
+                for x in range(original.width):
+                    r, g, b, a = original.getpixel((x, y))
+                    v = max(r, g, b) / 255.0
+                    image.putpixel((x,y),(int(105+150*v),int(48+177*v),int(5+100*v*v),255))
+            metadata = files.get("assets/minecraft/textures/block/nether_portal.png.mcmeta",
+                                 b'{"animation":{"frametime":1}}')
+            return image, metadata
+    size, frames = 16, 32
+    image = Image.new("RGBA", (size, size*frames))
+    for f in range(frames):
+        phase = 2*math.pi*f/frames
+        for y in range(size):
+            for x in range(size):
+                value = 0.0
+                for cx,cy,direction in ((0.5,0.5,1),(8.5,8.5,-1)):
+                    dx = ((x-cx+size/2)%size-size/2)/(size/2)
+                    dy = ((y-cy+size/2)%size-size/2)/(size/2)
+                    angle = math.atan2(dy,dx)
+                    radius = math.hypot(dx,dy)
+                    wave = (math.sin(angle*2.0-radius*8.0+direction*phase)+1)/2
+                    value += wave**1.6*0.5
+                v = min(1.0, 0.16 + 0.84*value)
+                image.putpixel((x,f*size+y),(int(100+155*v),int(44+191*v),int(5+122*v*v),255))
+    return image, b'{"animation":{"frametime":1}}'
+
+gold_portal_image, gold_portal_animation = gold_portal_texture()
+gold_portal_png = BytesIO()
+gold_portal_image.save(gold_portal_png, format="PNG", optimize=True)
+files["assets/axoria/textures/block/gold_portal.png"] = gold_portal_png.getvalue()
+files["assets/axoria/textures/block/gold_portal.png.mcmeta"] = gold_portal_animation
+files["assets/axoria/models/item/gold_portal.json"] = json.dumps({
+    "ambientocclusion":False,
+    "textures":{"portal":"axoria:block/gold_portal","particle":"axoria:block/gold_portal"},
+    "elements":[{"from":[0,0,5.75],"to":[16,16,10.25],"shade":False,
+                 "faces":{face:{"texture":"#portal","uv":[0,0,16,16]}
+                          for face in ("north","south","east","west","up","down")}}]
+}).encode()
+files["assets/axoria/items/gold_portal.json"] = json.dumps({
+    "model":{"type":"minecraft:model","model":"axoria:item/gold_portal"}
+}).encode()
+assert gold_portal_image.height % gold_portal_image.width == 0
+print("Verified golden portal animation:", gold_portal_image.size)
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)
