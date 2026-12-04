@@ -76,24 +76,32 @@ def model(frame):
             elements.append({"from":[round(x,5) for x in lo],"to":[round(x,5) for x in hi],
                              "rotation":dict(zip(("x","y","z"),euler(r)),origin=[round(x,5) for x in pos]),
                              "faces":faces(size,uv)})
-    return {"textures":{"mew":"axoria:item/pets/mew","particle":"axoria:item/pets/mew"},"ambientocclusion":False,"elements":elements}
+    return {"textures":{"mew":"axoria:item/mew_pet","particle":"axoria:item/mew_pet"},"ambientocclusion":False,"elements":elements}
 def add_mew(files):
     raw=base64.b64decode(TEXTURE,validate=True)
     with Image.open(BytesIO(raw)) as im:
         im.load()
         assert im.size==(64,64)
-    # Vanilla block/item atlas automatically stitches the item/ directory.
-    # A standalone textures/pets/ sprite is not in that atlas.
-    files["assets/axoria/textures/item/pets/mew.png"]=raw
+    # Explicit sprite registration, preserving all existing atlas sources.
+    # A flat item path also matches the layout of our working custom weapons.
+    files["assets/axoria/textures/item/mew_pet.png"]=raw
+    atlas_path="assets/minecraft/atlases/items.json"
+    atlas=json.loads(files.get(atlas_path,b'{"sources":[]}'))
+    entry={"type":"minecraft:single","resource":"axoria:item/mew_pet","sprite":"axoria:item/mew_pet"}
+    sources=atlas.setdefault("sources",[])
+    if entry not in sources:
+        sources.append(entry)
+    files[atlas_path]=json.dumps(atlas,separators=(",",":")).encode()
     for frame in range(FRAMES):
         name="pets/mew" if frame==0 else "pets/mew_"+str(frame)
-        files["assets/axoria/models/"+name+".json"]=json.dumps(model(frame),separators=(",",":")).encode()
-        files["assets/axoria/items/"+name+".json"]=json.dumps({"model":{"type":"minecraft:model","model":"axoria:"+name}}).encode()
+        files["assets/axoria/models/item/"+name+".json"]=json.dumps(model(frame),separators=(",",":")).encode()
+        files["assets/axoria/items/"+name+".json"]=json.dumps({"model":{"type":"minecraft:model","model":"axoria:item/"+name}}).encode()
     for frame in range(FRAMES):
         name="pets/mew" if frame==0 else "pets/mew_"+str(frame)
-        baked=json.loads(files["assets/axoria/models/"+name+".json"])
+        baked=json.loads(files["assets/axoria/models/item/"+name+".json"])
         for ref in baked["textures"].values():
             namespace, sprite=ref.split(":",1)
             assert sprite.startswith(("item/","block/")), ref
             assert f"assets/{namespace}/textures/{sprite}.png" in files, ref
-    print("Verified Mew model:", FRAMES, "animation phases and atlas-compatible texture references")
+    assert entry in json.loads(files[atlas_path])["sources"]
+    print("Verified Mew model:", FRAMES, "animation phases and explicitly registered item atlas sprite")
