@@ -5,6 +5,7 @@ on:
     paths:
       - 'source-pack.zip'
       - 'build_pack.py'
+      - 'mew_pet.py'
       - 'audio/**'
       - 'season1_guardian_weapons.b85'
       - 'new_custom_item_art.py'
@@ -48,7 +49,7 @@ jobs:
           versioned="axoria-resourcepack-${sha}.zip"
           cp axoria-resourcepack.zip "$versioned"
           gh release upload latest "$versioned" --clobber
-          printf 'url=https://github.com/GxdionSenpai/Axoria-Resourcepack/releases/download/latest/%s\nsha1=%s\ngold_portal=1\n' "$versioned" "$sha" > pack-info.properties
+          printf 'url=https://github.com/GxdionSenpai/Axoria-Resourcepack/releases/download/latest/%s\nsha1=%s\ngold_portal=1\nmew=1\n' "$versioned" "$sha" > pack-info.properties
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           # Publish the exact ZIP and its matching SHA-1 manifest atomically.
