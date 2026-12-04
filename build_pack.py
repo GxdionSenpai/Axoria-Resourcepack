@@ -1285,6 +1285,8 @@ print("Verified golden portal animation:", gold_portal_image.size)
 
 from mew_pet import add_mew
 add_mew(files)
+from umbra_pet import add_umbra
+add_umbra(files)
 
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
