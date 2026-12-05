@@ -1299,9 +1299,27 @@ with tempfile.TemporaryDirectory() as temp:
     files["assets/axoria/sounds/pets/umbra_cry.ogg"]=raw
 definitions=json.loads(files.get("assets/axoria/sounds.json",b"{}"))
 definitions["pet.umbra.cry"]={"sounds":[{"name":"axoria:pets/umbra_cry","volume":0.8}]}
-definitions["pet.meaw.cry"]={"sounds":[{"name":"minecraft:entity.allay.ambient_without_item","type":"event","pitch":1.55,"volume":0.7}]}
+# Three trimmed, normalized calls from the owner-supplied Mew Voice Clips.mp3.
+meaw_checksums=[
+    "7aa06655ce146117407f39cd701bb677e6948a84642d6d2355eae8995b256db5",
+    "09f8bf67b874df1b18113af1430d86f1933aa748c8bfee51a133b9b34f011356",
+    "3ed6ccf9e218d725e0a5f66f7ffc19cc724a01135a87242e111694cb4e62371f",
+]
+meaw_sounds=[]
+for index,checksum in enumerate(meaw_checksums,1):
+    name=f"meaw_cry_{index}"
+    source=Path(__file__).resolve().parent/"audio"/(name+".opus")
+    assert hashlib.sha256(source.read_bytes()).hexdigest()==checksum
+    with tempfile.TemporaryDirectory() as temp:
+        output=Path(temp)/(name+".ogg")
+        subprocess.run(["ffmpeg","-v","error","-y","-i",str(source),"-ac","1","-c:a","libvorbis","-q:a","5",str(output)],check=True)
+        raw=output.read_bytes()
+        assert raw.startswith(b"OggS") and b"vorbis" in raw
+        files[f"assets/axoria/sounds/pets/{name}.ogg"]=raw
+    meaw_sounds.append({"name":f"axoria:pets/{name}","volume":0.8,"weight":1})
+definitions["pet.meaw.cry"]={"sounds":meaw_sounds}
 files["assets/axoria/sounds.json"]=json.dumps(definitions).encode()
-files["credits/pet-sounds.txt"]=b"Umbreon cry: Cobblemon 1.8.4, assets/cobblemon/sounds/pokemon/umbreon/umbreon_cry.ogg, transcoded for Axoria with permission confirmed by the server owner. Meaw: temporary vanilla Allay sound event; source Mew audio is silent."
+files["credits/pet-sounds.txt"]=b"Umbreon cry: Cobblemon 1.8.4, assets/cobblemon/sounds/pokemon/umbreon/umbreon_cry.ogg, transcoded for Axoria with permission confirmed by the server owner. Meaw: three edited calls from owner-supplied Mew Voice Clips.mp3."
 
 
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
