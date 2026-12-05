@@ -49,7 +49,12 @@ def model(frame,variant):
     ground=min(paws.values())
     elements=[]
     for n,r,pos,half,size,uv in cuboids:
-        pos=[8+scale*pos[0],8+scale*(pos[1]-ground),8+scale*pos[2]]
+        # Rotate the entire baked model by exactly 180 degrees around its
+        # vertical axis through (8, 8, 8). Rotate both cuboid centers and
+        # their local bases so the original UVs, gait and pose stay intact.
+        # Apply to every idle/walk frame of both variants, not entity yaw.
+        pos=[8-scale*pos[0],8+scale*(pos[1]-ground),8-scale*pos[2]]
+        r=[[-v for v in r[0]],list(r[1]),[-v for v in r[2]]]
         half=[v*scale for v in half]
         lo=sub(pos,half);hi=add(pos,half)
         assert all(-16<=v<=32 for v in lo+hi),(n,lo,hi)
