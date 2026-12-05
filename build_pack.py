@@ -1322,6 +1322,73 @@ files["assets/axoria/sounds.json"]=json.dumps(definitions).encode()
 files["credits/pet-sounds.txt"]=b"Umbreon cry: Cobblemon 1.8.4, assets/cobblemon/sounds/pokemon/umbreon/umbreon_cry.ogg, transcoded for Axoria with permission confirmed by the server owner. Meaw: three edited calls from owner-supplied Mew Voice Clips.mp3."
 
 
+# Spoken dialogue is listener-local (not positional). OpenAL treats stereo
+# Vorbis as non-positional, so already playing dialogue retains its volume
+# when the recipient walks away or teleports. The server still sends these
+# events individually; never broadcast them to other players.
+# Preserve sound IDs, duration, volume/category and stream settings.
+import subprocess
+import tempfile
+
+def vorbis_channels(raw):
+    offset=raw.find(b"\x01vorbis")
+    if offset<0 or offset+12>len(raw):
+        raise RuntimeError("Missing Vorbis identification header")
+    return raw[offset+11]
+
+voice_assets={}
+for namespace, event_prefix, asset_prefix in (
+    ("axoria", "", ""),
+    ("minecraft", "axoria.", "axoria/"),
+):
+    names=["advent.santa_greeting"]+[f"guardian.gxdion_quest_{i:02d}" for i in range(1,25)]
+    if namespace=="axoria":
+        names+=["guardian.elder_intro","guardian.elder_death"]
+    definitions_path=f"assets/{namespace}/sounds.json"
+    defs=json.loads(files.get(definitions_path,b"{}"))
+    for name in names:
+        event=event_prefix+name
+        if event not in defs:
+            continue
+        for sound in defs[event]["sounds"]:
+            if not isinstance(sound,dict) or sound.get("type","file")!="file":
+                raise RuntimeError("Unexpected spoken dialogue sound definition: "+event)
+            ns,relative=sound["name"].split(":",1)
+            asset=f"assets/{ns}/sounds/{relative}.ogg"
+            if asset not in files:
+                raise RuntimeError("Missing spoken dialogue file: "+asset)
+            raw=files[asset]
+            digest=hashlib.sha256(raw).hexdigest()
+            if digest not in voice_assets:
+                if vorbis_channels(raw)==2:
+                    stereo=raw
+                else:
+                    with tempfile.TemporaryDirectory() as temp:
+                        source=Path(temp)/"voice.ogg"
+                        output=Path(temp)/"voice_stereo.ogg"
+                        source.write_bytes(raw)
+                        subprocess.run(["ffmpeg","-nostdin","-hide_banner","-loglevel","error","-y",
+                            "-i",str(source),"-map","0:a:0","-vn","-c:a","libvorbis",
+                            "-q:a","5","-ar","44100","-ac","2",str(output)],check=True)
+                        stereo=output.read_bytes()
+                if not stereo.startswith(b"OggS") or vorbis_channels(stereo)!=2:
+                    raise RuntimeError("Expected stereo dialogue: "+asset)
+                voice_assets[digest]=stereo
+            files[asset]=voice_assets[digest]
+            sound.pop("attenuation_distance",None)
+            sound["stream"]=True
+        print("Verified non-positional stereo dialogue:",namespace+":"+event)
+    files[definitions_path]=json.dumps(defs).encode()
+
+# Check every packaged voiced event (including both namespace aliases).
+for namespace,prefix in (("axoria",""),("minecraft","axoria.")):
+    defs=json.loads(files[f"assets/{namespace}/sounds.json"])
+    for event,definition in defs.items():
+        if event==prefix+"advent.santa_greeting" or event.startswith(prefix+"guardian.gxdion_quest_") or event in (prefix+"guardian.elder_intro",prefix+"guardian.elder_death"):
+            for sound in definition["sounds"]:
+                ns,relative=sound["name"].split(":",1)
+                assert vorbis_channels(files[f"assets/{ns}/sounds/{relative}.ogg"])==2,event
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)
