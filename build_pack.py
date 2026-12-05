@@ -1287,6 +1287,22 @@ from mew_pet import add_mew
 add_mew(files)
 from umbra_pet import add_umbra
 add_umbra(files)
+# Cobblemon 1.8.4 Umbreon cry (transcoded from supplied asset).
+# Mew's original cry and ambient files are silent placeholders.
+pet_audio=Path(__file__).resolve().parent / "audio" / "umbra_cry.opus"
+assert hashlib.sha256(pet_audio.read_bytes()).hexdigest()=="60fe71db183f31291bf789453dd3978ca4915d0586bdb031ac56e5a85f446060"
+with tempfile.TemporaryDirectory() as temp:
+    output=Path(temp)/"umbra_cry.ogg"
+    subprocess.run(["ffmpeg","-v","error","-y","-i",str(pet_audio),"-ac","1","-c:a","libvorbis","-q:a","5",str(output)],check=True)
+    raw=output.read_bytes()
+    assert raw.startswith(b"OggS") and b"vorbis" in raw
+    files["assets/axoria/sounds/pets/umbra_cry.ogg"]=raw
+definitions=json.loads(files.get("assets/axoria/sounds.json",b"{}"))
+definitions["pet.umbra.cry"]={"sounds":[{"name":"axoria:pets/umbra_cry","volume":0.8}]}
+definitions["pet.meaw.cry"]={"sounds":[{"name":"minecraft:entity.allay.ambient_without_item","type":"event","pitch":1.55,"volume":0.7}]}
+files["assets/axoria/sounds.json"]=json.dumps(definitions).encode()
+files["credits/pet-sounds.txt"]=b"Umbreon cry: Cobblemon 1.8.4, assets/cobblemon/sounds/pokemon/umbreon/umbreon_cry.ogg, transcoded for Axoria with permission confirmed by the server owner. Meaw: temporary vanilla Allay sound event; source Mew audio is silent."
+
 
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
