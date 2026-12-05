@@ -1389,6 +1389,44 @@ for namespace,prefix in (("axoria",""),("minecraft","axoria.")):
                 ns,relative=sound["name"].split(":",1)
                 assert vorbis_channels(files[f"assets/{ns}/sounds/{relative}.ogg"])==2,event
 
+# A dimension change resets Minecraft's sound engine. Vanilla has no
+# seek packet, so build complete remaining-dialogue clips every two seconds.
+# Only one set per dialogue (not per namespace alias). Normal playback still
+# uses the original full stereo recording; resume clips are only sent on TP.
+voice_resume_manifest=[]
+voice_defs=json.loads(files["assets/axoria/sounds.json"])
+voice_ids=["advent.santa_greeting"]+[f"guardian.gxdion_quest_{i:02d}" for i in range(1,25)]+["guardian.elder_intro","guardian.elder_death"]
+for event in voice_ids:
+    if event not in voice_defs:
+        continue
+    snd=voice_defs[event]["sounds"][0]
+    ns,relative=snd["name"].split(":",1)
+    raw=files[f"assets/{ns}/sounds/{relative}.ogg"]
+    assert vorbis_channels(raw)==2
+    with tempfile.TemporaryDirectory() as temp:
+        source=Path(temp)/"dialogue.ogg"
+        source.write_bytes(raw)
+        pcm=subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(source),"-map","0:a:0","-f","s16le","-ac","1","-ar","16000","pipe:1"],check=True,stdout=subprocess.PIPE).stdout
+        duration_ms=(len(pcm)*1000)//32000
+        assert 0<duration_ms<=300000,(event,duration_ms)
+        voice_resume_manifest.append(f"{event}:{duration_ms}")
+        safe=event.replace(".","/")
+        for offset in range(2,(duration_ms+999)//1000,2):
+            if duration_ms-offset*1000<100:
+                continue
+            output=Path(temp)/"remaining.ogg"
+            subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-ss",str(offset),"-i",str(source),
+                            "-map","0:a:0","-vn","-ac","2","-ar","32000","-c:a","libvorbis","-q:a","2",str(output)],check=True)
+            data=output.read_bytes()
+            assert vorbis_channels(data)==2,(event,offset)
+            asset=f"voice_resume/{safe}/{offset}"
+            files[f"assets/axoria/sounds/{asset}.ogg"]=data
+            voice_defs[f"voice_resume.{event}.{offset}"]={"sounds":[{"name":"axoria:"+asset,"stream":True}]}
+    print("Verified dialogue resume clips:",event,duration_ms,"ms")
+files["assets/axoria/sounds.json"]=json.dumps(voice_defs).encode()
+assert len(voice_resume_manifest)==27,voice_resume_manifest
+voice_resume_property="voice_resume="+",".join(voice_resume_manifest)+"\n"
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)
@@ -1396,5 +1434,6 @@ sha = hashlib.sha1(out.read_bytes()).hexdigest()
 Path("pack-info.properties").write_text(
     "url=https://raw.githubusercontent.com/GxdionSenpai/Axoria-Resourcepack/main/axoria-resourcepack.zip\n"
     + "sha1=" + sha + "\n"
+    + voice_resume_property
 )
 print("Published SHA-1:", sha)
