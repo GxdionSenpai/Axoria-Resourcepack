@@ -1,0 +1,27 @@
+name: Hope Shader Test Overlay
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'hope_shader_test.py'
+      - '.github/workflows/hope-shader-test.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install video tools
+        run: |
+          python3 -m pip install Pillow imageio-ffmpeg
+          mkdir -p "$RUNNER_TEMP/hope-bin"
+          ln -sf "$(python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/hope-bin/ffmpeg"
+          echo "$RUNNER_TEMP/hope-bin" >> "$GITHUB_PATH"
+      - name: Build optional 26.3 shader overlay
+        run: python3 hope_shader_test.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Axoria-Hope-Shader-Test
+          path: Axoria-Hope-Shader-Test.zip
