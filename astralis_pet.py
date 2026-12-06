@@ -10,51 +10,77 @@ FACES=("north","south","west","east","up","down")
 parts=[]
 def box(name,lo,hi,kind="galaxy",bone="body",angles=(0,0,0)):
     parts.append((name,lo,hi,kind,bone,angles))
-# Rounded silhouette, independent front and back depths, chamfered sides.
-# Five tiers; the middle slab and side shoulders meet without overlap.
-for i,(y0,y1,w,d) in enumerate([(1.9,2.7,2.45,1.9),(2.7,4.0,3.35,2.55),(4.0,9.5,3.65,2.75),(9.5,10.8,3.25,2.5),(10.8,11.5,2.5,1.9)]):
-    c=w-.62
-    box("body"+str(i),[-c,y0,-d],[c,y1,d])
-    for sign in (-1,1):
-        a,b=sorted((sign*c,sign*w))
-        box("shoulder"+str(i)+str(sign),[a,y0,-d+.56],[b,y1,d-.56])
-# A distinctive asymmetric pair of cosmic crests, not copied geometry.
-for sign in (-1,1):
-    for i,(y0,y1,w,d) in enumerate([(10.6,11.7,.93,.92),(11.7,12.65,.72,.72),(12.65,13.55,.43,.48),(13.55,14.05,.20,.25)]):
-        cx=sign*(2.15+.16*i);cz=-.38
-        box("crest"+str(sign)+str(i),[cx-w,y0,cz-d],[cx+w,y1,cz+d],"crest","earL" if sign<0 else "earR")
-    x=sign*3.65
-    bone="armL" if sign<0 else "armR"
-    a,b=sorted((x-sign*.28,x+sign*.82))
-    box("arm"+str(sign),[a,4.9,-.73],[b,6.1,.65],"crest",bone)
-    a,b=sorted((x+sign*.82,x+sign*1.35))
-    box("hand"+str(sign),[a,5.0,-.53],[b,5.8,.52],"crest",bone)
-    # Two short articulated legs with broad, flat soles.
-    x=sign*1.63;bone="legL" if sign<0 else "legR"
-    box("leg"+str(sign),[x-.66,.85,-.65],[x+.66,2.6,.65],"crest",bone)
-    box("foot"+str(sign),[x-.85,0,-.86],[x+.85,1.12,1.08],"crest",bone)
-    # Rounded layered eyes on the front (+Z, matching corrected Umbra).
-    x=sign*1.57;y=8.05;z=2.76
-    box("eye_base"+str(sign),[x-.79,y-.51,z],[x+.79,y+.51,z+.22],"eye_edge")
-    box("eye_mid"+str(sign),[x-.57,y-.74,z+.012],[x+.57,y+.74,z+.23],"eye_edge")
-    box("eye_iris"+str(sign),[x-.56,y-.52,z+.231],[x+.56,y+.52,z+.38],"eye")
-    box("eye_glint"+str(sign),[x-.34,y+.16,z+.381],[x-.03,y+.47,z+.46],"glint")
-    box("eye_glint_small"+str(sign),[x+.12,y-.04,z+.382],[x+.25,y+.09,z+.43],"glint")
-# A small curved smile, expressed in tiny stepped geometry.
-for i in range(-2,3):
-    y=6.75+abs(i)*.055
-    box("smile"+str(i),[i*.20-.10,y,2.78],[i*.20+.10,y+.11,2.91],"mouth")
-# A raised, faceted double-point crystal suspended on a small chest setting.
-box("setting",[-.71,3.65,2.61],[.71,5.96,2.83],"rim",angles=(0,0,-18))
-box("gem_core",[-.53,3.8,2.85],[.53,5.83,3.30],"crystal",angles=(0,0,-18))
-box("gem_upper",[-.39,5.55,2.92],[.39,6.32,3.22],"crystal",angles=(0,0,27))
-box("gem_lower",[-.36,3.25,2.91],[.36,4.02,3.20],"crystal",angles=(0,0,27))
-box("gem_facet",[-.18,3.92,3.32],[.04,5.72,3.38],"glint",angles=(0,0,-18))
-# One tiny star-shaped marking on the back, original Axoria accent.
-box("back_star_h",[-.65,6.7,-2.81],[.65,6.91,-2.751],"rim")
-box("back_star_v",[-.11,6.15,-2.82],[.11,7.46,-2.752],"rim")
+# Softer chibi silhouette built from rounded cross sections. Minecraft item
+# models support cuboids, not arbitrary smooth meshes, so use narrow bevel
+# strips and smoothly varying radii rather than five large rectangular tiers.
+def rounded_band(name,cx,cz,y0,y1,w,d,kind="galaxy",bone="body",fine=False):
+    # Disjoint strips form an approximately rounded rectangle in X/Z.
+    # A broad flat center keeps the face readable; the shoulders curve away.
+    cuts=[0,.68,.89,1] if fine else [0,.76,1]
+    depths=[1,.94,.71] if fine else [1,.79]
+    box(name+"_center",[cx-w*cuts[1],y0,cz-d],[cx+w*cuts[1],y1,cz+d],kind,bone)
+    for k in range(1,len(depths)):
+        for sign in (-1,1):
+            a,b=sorted((cx+sign*w*cuts[k],cx+sign*w*cuts[k+1]))
+            dep=d*depths[k]
+            box(name+"_"+str(k)+"_"+str(sign),[a,y0,cz-dep],[b,y1,cz+dep],kind,bone)
 
-SIZE=512; TILE=16
+# A plump, gently domed body, with the largest step at the hidden underside.
+# Middle bands use the same front plane so eyes/crystal sit flush.
+for i,(y0,y1,w,d) in enumerate([
+    (1.8,2.1,2.58,1.98),(2.1,2.45,3.06,2.27),
+    (2.45,2.95,3.43,2.53),(2.95,3.60,3.63,2.74),
+    (3.60,9.20,3.72,2.83),(9.20,9.85,3.65,2.74),
+    (9.85,10.40,3.48,2.58),(10.40,10.90,3.16,2.35),
+    (10.90,11.25,2.73,2.04),(11.25,11.46,2.15,1.67)]):
+    rounded_band("body"+str(i),0,0,y0,y1,w,d,fine=True)
+for sign in (-1,1):
+    # Short rounded ears with a gently curved outward silhouette.
+    bone="earL" if sign<0 else "earR"
+    for i,(y0,y1,w,d) in enumerate([
+        (10.45,11.10,.88,.79),(11.10,11.65,.85,.77),
+        (11.65,12.15,.76,.69),(12.15,12.60,.62,.56),
+        (12.60,12.95,.45,.42),(12.95,13.16,.25,.25)]):
+        rounded_band("crest"+str(sign)+"_"+str(i),sign*(2.03+.09*i),-.30,y0,y1,w,d,"crest",bone)
+    # Rounded mitten arms; no separate rectangular hand sticking out.
+    bone="armL" if sign<0 else "armR"
+    for i,(y0,y1,w,d,shift) in enumerate([
+        (4.72,4.96,.38,.38,.54),(4.96,5.30,.62,.62,.56),
+        (5.30,5.86,.71,.70,.47),(5.86,6.20,.55,.57,.30),
+        (6.20,6.36,.31,.36,.15)]):
+        rounded_band("arm"+str(sign)+"_"+str(i),sign*(3.52+shift),.03,y0,y1,w,d,"crest",bone)
+    # Rounded stubby feet, retaining a broad level sole and the original
+    # leg-bone pivots. All foot bands participate in ground anchoring.
+    x=sign*1.63;bone="legL" if sign<0 else "legR"
+    for i,(y0,y1,w,d,cz) in enumerate([
+        (0,.18,.65,.79,.13),(.18,.48,.86,.96,.13),
+        (.48,1.10,.94,1.03,.12),(1.10,1.65,.80,.83,.03),
+        (1.65,2.35,.67,.67,0)]):
+        rounded_band("foot"+str(sign)+"_"+str(i),x,cz,y0,y1,w,d,"crest",bone)
+    # Enlarged, soft rectangular eyes with curved corners. Use one thin
+    # depth throughout so they read as eyes rather than stacked blocks.
+    x=sign*1.60;y=7.95;z=2.835
+    for i,(a,b,w) in enumerate([(-.94,-.77,.57),(-.77,-.53,.81),(-.53,.56,.94),(.56,.79,.81),(.79,.94,.57)]):
+        box("eye"+str(sign)+"_"+str(i),[x-w,y+a,z],[x+w,y+b,z+.105],"eye_soft")
+    # Glints are small surface details, not protruding eyeball cubes.
+    box("glint"+str(sign),[x-.48,y+.30,z+.107],[x-.15,y+.61,z+.13],"glint")
+    box("glint_small"+str(sign),[x+.19,y+.08,z+.107],[x+.32,y+.21,z+.13],"glint")
+# A gently curved smile.
+for i in range(-4,5):
+    y=6.57+.014*i*i
+    box("smile"+str(i),[i*.13-.067,y,2.836],[i*.13+.067,y+.12,2.90],"mouth")
+# A slim raised crystal, without the bulky frame. Three bevelled sections
+# follow one diagonal and meet in a tapered silhouette.
+for i,(a,b,w,d) in enumerate([(-1.28,-.89,.16,.13),(-.89,-.58,.40,.25),(-.58,.66,.50,.31),(.66,1.00,.35,.23),(1.00,1.28,.13,.12)]):
+    mid=(a+b)/2
+    theta=math.radians(-18)
+    cx=-math.sin(theta)*mid-.12;cy=4.82+math.cos(theta)*mid
+    box("gem"+str(i),[cx-w,cy-(b-a)/2,2.84],[cx+w,cy+(b-a)/2,2.84+d],"crystal",angles=(0,0,-18))
+box("gem_facet",[-.25,4.18,3.154],[-.12,5.42,3.181],"glint",angles=(0,0,-18))
+box("back_star_h",[-.48,6.7,-2.86],[.48,6.87,-2.831],"rim")
+box("back_star_v",[-.085,6.26,-2.87],[.085,7.30,-2.832],"rim")
+
+SIZE=1024; TILE=16
 assert len(parts)*6 <= (SIZE//TILE)**2
 def mix(a,b,t):return tuple(round(x+(y-x)*max(0,min(1,t))) for x,y in zip(a,b))
 def color(kind,x,y,z,face,u,v):
@@ -72,6 +98,10 @@ def color(kind,x,y,z,face,u,v):
     elif kind=="crest":
         c=mix((24,35,111),(54,211,228),max(0,min(1,.3+math.sin(y*.57+x*.82)*.36+v*.45)))
         if rng.random()<.018:c=mix(c,(215,250,255),.65)
+    elif kind=="eye_soft":
+        # Use model-space Y so the gradient continues across the narrow bands.
+        glow=max(0,min(1,(7.75-y)/.74))
+        c=mix((7,10,35),(26,203,231),glow**1.5)
     elif kind=="eye_edge":c=mix((9,17,45),(27,154,187),v*.8)
     elif kind=="eye":c=mix((5,8,31),(14,63,103),max(0,v-.38)*1.15)
     elif kind=="glint":c=(238,251,255)
@@ -79,7 +109,7 @@ def color(kind,x,y,z,face,u,v):
     elif kind=="rim":c=mix((58,182,214),(217,150,255),u)
     else:c=mix((113,87,224),(247,233,255),max(0,min(1,.28+u*.44+(.5 if (int(u*5)+int(v*5))%3==0 else 0))))
     shade={"north":.83,"south":1,"west":.79,"east":.90,"up":1.08,"down":.64}[face]
-    if kind in ("glint","crystal","eye","mouth"):shade=1
+    if kind in ("glint","crystal","eye","eye_soft","mouth"):shade=1
     return tuple(max(0,min(255,round(k*shade))) for k in c)+(255,)
 def uv_data():
     img=Image.new("RGBA",(SIZE,SIZE),(0,0,0,0));uvs=[]
@@ -121,7 +151,7 @@ def model(frame,uvs):
     assert -2<ground<2
     elements=[]
     for i,r,pos,half in data:
-        # Keep the pet's feet on the display origin, height ~0.88 blocks.
+        # Keep the pet's feet on the display origin, height ~0.82 blocks.
         pos=[8+pos[0],8+pos[1]-ground,8+pos[2]]
         lo=[round(a-b,5) for a,b in zip(pos,half)];hi=[round(a+b,5) for a,b in zip(pos,half)]
         assert all(-16<=v<=32 for v in lo+hi)
