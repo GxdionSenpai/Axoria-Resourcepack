@@ -113,7 +113,7 @@ def color(kind,x,y,z,face,u,v):
         if (u-.31)**2+(v-.26)**2<.012:c=(228,251,255)
         elif (u-.47)**2+(v-.19)**2<.003:c=(160,210,239)
     elif kind=="smile_decal":
-        curve=.48+.95*(u-.5)**2
+        curve=.67-1.10*(u-.5)**2
         if abs(v-curve)>.12 or abs(u-.5)>.40:return (0,0,0,0)
         c=(12,7,36)
     elif kind in ("gem_front","gem_back"):
