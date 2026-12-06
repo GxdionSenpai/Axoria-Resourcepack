@@ -1558,7 +1558,7 @@ if live_inputs or live_zip:
             output=temp/(key+".ogg")
             subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-ss",str(start),
                 "-i",str(music),"-t",str(end-start),"-map","0:a:0","-vn",
-                "-ac","2","-c:a","libvorbis","-q:a","4",str(output)],check=True)
+                "-af","volume=6dB","-ac","2","-c:a","libvorbis","-q:a","4",str(output)],check=True)
             add_live_audio(key,output.read_bytes())
     guardian_live_audio=1
     print("Verified 9 Guardian live dialogues and 5 synchronized music segments")
