@@ -1549,16 +1549,18 @@ if live_inputs or live_zip:
         music=temp/"guardian_live_music.ogg"
         music.write_bytes(live_inputs["guardian_live_music.ogg"])
         # Preserve the already mixed music (15s fade-in, 20s fade-out).
-        # The world-switch resets the sound engine at 232s. Use an exact
-        # continuation 0.6s later, after the destination has loaded.
-        # 60/120/180 are optional start points for players arriving late.
-        for start,end,key in ((0,232,"music_0"),(60,232,"music_60"),
-                              (120,232,"music_120"),(180,232,"music_180"),
-                              (232.6,300,"music_232")):
+        # The world-switch now coincides with the impact at 229s.
+        # Resume 0.6s later; the tightened finale ends at 270s.
+        # Retain the original fade-in and add a new 15s fade-out.
+        for start,end,key in ((0,229,"music_0"),(60,229,"music_60"),
+                              (120,229,"music_120"),(180,229,"music_180"),
+                              (229.6,270,"music_229")):
             output=temp/(key+".ogg")
+            filters="volume=6dB"
+            if key=="music_229":filters+=",afade=t=out:st=25.4:d=15"
             subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-ss",str(start),
                 "-i",str(music),"-t",str(end-start),"-map","0:a:0","-vn",
-                "-af","volume=6dB","-ac","2","-c:a","libvorbis","-q:a","4",str(output)],check=True)
+                "-af",filters,"-ac","2","-c:a","libvorbis","-q:a","4",str(output)],check=True)
             add_live_audio(key,output.read_bytes())
     guardian_live_audio=1
     print("Verified 9 Guardian live dialogues and 5 synchronized music segments")
@@ -1576,5 +1578,6 @@ Path("pack-info.properties").write_text(
     + voice_resume_property
     + "hope_audio=1\n"
     + "guardian_live_audio="+str(guardian_live_audio)+"\n"
+    + "guardian_live_timing="+("2" if guardian_live_audio else "0")+"\n"
 )
 print("Published SHA-1:", sha)
