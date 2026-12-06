@@ -1429,6 +1429,9 @@ files["assets/axoria/sounds.json"]=json.dumps(voice_defs).encode()
 assert len(voice_resume_manifest)==27,voice_resume_manifest
 voice_resume_property="voice_resume="+",".join(voice_resume_manifest)+"\n"
 
+from hope_video import add_hope_video
+hope_video_property=add_hope_video(files)
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)
@@ -1437,5 +1440,6 @@ Path("pack-info.properties").write_text(
     "url=https://raw.githubusercontent.com/GxdionSenpai/Axoria-Resourcepack/main/axoria-resourcepack.zip\n"
     + "sha1=" + sha + "\n"
     + voice_resume_property
+    + hope_video_property
 )
 print("Published SHA-1:", sha)
