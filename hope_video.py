@@ -2,7 +2,7 @@
 import json,subprocess,tempfile,zlib
 from pathlib import Path
 from io import BytesIO
-from PIL import Image,ImageDraw
+from PIL import Image
 
 MAX_SECONDS=60
 def add_hope_video(files):
@@ -19,11 +19,11 @@ def add_hope_video(files):
                   for path,content in files.items())
     budget=94*1024*1024-base_size
     def render(W,H,palette,FPS):
-        margin=max(4,W//112)
-        inner_w,inner_h=W-2*margin,H-2*margin
-        vf=(f"fps={FPS},scale={inner_w}:{inner_h}:flags=lanczos:"
-            "force_original_aspect_ratio=decrease,unsharp=5:5:0.25:5:5:0.0,"
-            f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:black,setsar=1")
+        # Fill the entire canvas without a matte or drawn border.
+        # Centre-crop only if the source aspect ratio differs from 16:9.
+        vf=(f"fps={FPS},scale={W}:{H}:flags=lanczos:"
+            "force_original_aspect_ratio=increase,unsharp=5:5:0.25:5:5:0.0,"
+            f"crop={W}:{H},setsar=1")
         raw=subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(source),"-an","-vf",vf,
             "-frames:v",str(FPS*MAX_SECONDS+1),"-f","rawvideo","-pix_fmt","rgb24","pipe:1"],
             check=True,stdout=subprocess.PIPE).stdout
@@ -43,9 +43,6 @@ def add_hope_video(files):
             opacity=min(1.0,i/(0.3*FPS),(count-1-i)/(0.5*FPS)) if count>1 else 1.0
             if opacity<1:
                 frame=Image.blend(black,frame,opacity)
-            # A subtle frame around the black matte makes the title glyphs
-            # a single cinema screen rather than individual inventory slots.
-            ImageDraw.Draw(frame).rectangle((0,0,W-1,H-1),outline=(42,42,46),width=max(1,W//224))
             if palette:
                 frame=frame.quantize(colors=256,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.FLOYDSTEINBERG if palette==1 else Image.Dither.NONE)
             png=BytesIO()

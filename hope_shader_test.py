@@ -6,7 +6,7 @@ import subprocess
 import urllib.request
 import zipfile
 from pathlib import Path
-from PIL import Image, ImageDraw
+from PIL import Image
 
 ROOT=Path(__file__).resolve().parent
 FPS=60
@@ -61,8 +61,9 @@ def main():
 """)
     # Keep metadata version fields from the actual vanilla client.
     meta["pack"]["description"]="Axoria Hope Cinema – experimental 60 FPS shader (26.3 only)"
-    vf=("fps=60,scale=216:118:flags=lanczos:force_original_aspect_ratio=decrease,unsharp=5:5:0.3:5:5:0.0,"
-        "pad=224:126:(ow-iw)/2:(oh-ih)/2:black,setsar=1,tpad=stop_mode=clone:stop_duration=0.2")
+    # Full-bleed image; preserve the exact frame dimensions used by the shader.
+    vf=("fps=60,scale=224:126:flags=lanczos:force_original_aspect_ratio=increase,unsharp=5:5:0.3:5:5:0.0,"
+        "crop=224:126,setsar=1,tpad=stop_mode=clone:stop_duration=0.2")
     command=["ffmpeg","-nostdin","-v","error","-i",str(ROOT/"video/hope.mp4"),"-an","-vf",vf,
              "-frames:v",str(count*GROUP),"-f","rawvideo","-pix_fmt","rgb24","pipe:1"]
     providers=[{"type":"space","advances":{chr(0xe000):-1,chr(0xe001):-32}}]
@@ -82,7 +83,6 @@ def main():
                     frame=Image.frombytes("RGB",(W,H),raw)
                     fade=min(1.,idx/18,(count*GROUP-1-idx)/30)
                     if fade<1: frame=Image.blend(black,frame,fade)
-                    ImageDraw.Draw(frame).rectangle((0,0,W-1,H-1),outline=(42,42,46))
                     for half in range(2):
                         packed.paste(frame.crop((half*112,0,(half+1)*112,H)),(half*224+(sub%2)*112,(sub//2)*126))
                 # The overlay is distributed as a release asset, not a Git blob.
