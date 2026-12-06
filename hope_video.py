@@ -10,44 +10,31 @@ def add_hope_video(files):
     source=Path(__file__).resolve().parent/"video"/"hope.mp4"
     if not source.is_file():
         print("Hope memorial: no source video supplied; playback disabled")
-        return "hope_video=0\n"
-    # Exactly six 54px GUI tiles, covering the 9x6 chest grid.
-    # Black letterbox preserves source aspect ratio.
-    vf="fps=10,scale=162:108:force_original_aspect_ratio=decrease,pad=162:108:(ow-iw)/2:(oh-ih)/2:black,setsar=1"
+        return "hope_video=0\nhope_video_gui=0\n"
+    # Bitmap font graphics avoid the modern item-slot clipping.
+    # A 320x180 source is displayed at 160x90 logical GUI pixels.
+    W,H=320,180
+    vf=f"fps={FPS},scale={W}:{H}:flags=lanczos:force_original_aspect_ratio=decrease,pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:black,setsar=1"
     raw=subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(source),"-an","-vf",vf,
         "-frames:v",str(FPS*MAX_SECONDS+1),"-f","rawvideo","-pix_fmt","rgb24","pipe:1"],
         check=True,stdout=subprocess.PIPE).stdout
-    size=162*108*3
+    size=W*H*3
     assert len(raw)%size==0
     count=len(raw)//size
     if not 1<=count<=FPS*MAX_SECONDS:
         raise ValueError("Hope video must be between 0.1 and 60 seconds; trim source first")
-    atlas_path="assets/minecraft/atlases/items.json"
-    atlas=json.loads(files.get(atlas_path,b'{"sources":[]}'))
-    # Reuse identical frame tiles by content hash, keeping atlas size bounded.
-    import hashlib
-    added=set()
+    # Two 160x180 glyphs fit the font renderer's glyph atlas. A negative
+    # one-pixel advance joins both halves without a visible gap.
+    providers=[{"type":"space","advances":{chr(0xe000):-1}}]
     for i in range(count):
-        frame=Image.frombytes("RGB",(162,108),raw[i*size:(i+1)*size])
-        for tile in range(6):
-            x=(tile%3)*54;y=(tile//3)*54
-            img=frame.crop((x,y,x+54,y+54)).resize((64,64),Image.Resampling.NEAREST)
-            digest=hashlib.sha256(img.tobytes()).hexdigest()[:24]
-            sprite="axoria:item/hope_video/"+digest
-            if digest not in added:
-                png=BytesIO();img.save(png,format="PNG")
-                files["assets/axoria/textures/item/hope_video/"+digest+".png"]=png.getvalue()
-                atlas.setdefault("sources",[]).append({"type":"minecraft:single","resource":sprite,"sprite":sprite})
-                added.add(digest)
-                # Model size in GUI: 16 * 3.375 = 54 logical pixels.
-                model={"gui_light":"front","ambientocclusion":False,"textures":{"screen":sprite,"particle":sprite},
-                    "display":{"gui":{"rotation":[0,0,0],"translation":[0,0,0],"scale":[3.375,3.375,1]}},
-                    "elements":[{"from":[0,0,8],"to":[16,16,8.01],"shade":False,
-                    "faces":{"south":{"texture":"#screen","uv":[0,0,16,16]}}}]}
-                files["assets/axoria/models/item/hope_video/"+digest+".json"]=json.dumps(model,separators=(",",":")).encode()
-            name=f"hope_video/f{i}_{tile}"
-            files["assets/axoria/items/"+name+".json"]=json.dumps({"model":{"type":"minecraft:model","model":"axoria:item/hope_video/"+digest}},separators=(",",":")).encode()
-    files[atlas_path]=json.dumps(atlas,separators=(",",":")).encode()
+        frame=Image.frombytes("RGB",(W,H),raw[i*size:(i+1)*size])
+        frame=frame.quantize(colors=256,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.FLOYDSTEINBERG)
+        png=BytesIO();frame.save(png,format="PNG",optimize=True)
+        name=f"font/hope_video/f{i}"
+        files["assets/axoria/textures/"+name+".png"]=png.getvalue()
+        providers.append({"type":"bitmap","file":"axoria:"+name+".png",
+            "height":90,"ascent":-5,"chars":[chr(0xe100+2*i)+chr(0xe101+2*i)]})
+    files["assets/axoria/font/hope_video.json"]=json.dumps({"providers":providers},ensure_ascii=False,separators=(",",":")).encode()
     # Optional audio: mix silence if source lacks a soundtrack.
     with tempfile.TemporaryDirectory() as temp:
         output=Path(temp)/"hope.ogg"
@@ -61,5 +48,5 @@ def add_hope_video(files):
     defs=json.loads(files.get("assets/axoria/sounds.json",b"{}"))
     defs["video.hope"]={"sounds":[{"name":"axoria:video/hope","stream":True}]}
     files["assets/axoria/sounds.json"]=json.dumps(defs).encode()
-    print("Hope memorial:",count,"frames,",len(added),"unique tiles")
-    return f"hope_video={count}\n"
+    print("Hope memorial:",count,"frames, 320x180 bitmap font video")
+    return f"hope_video=0\nhope_video_gui={count}\n"
