@@ -61,7 +61,7 @@ def main():
 """)
     # Keep metadata version fields from the actual vanilla client.
     meta["pack"]["description"]="Axoria Hope Cinema – experimental 60 FPS shader (26.3 only)"
-    vf=("fps=60,scale=216:118:flags=lanczos:force_original_aspect_ratio=decrease,"
+    vf=("fps=60,scale=216:118:flags=lanczos:force_original_aspect_ratio=decrease,unsharp=5:5:0.3:5:5:0.0,"
         "pad=224:126:(ow-iw)/2:(oh-ih)/2:black,setsar=1,tpad=stop_mode=clone:stop_duration=0.2")
     command=["ffmpeg","-nostdin","-v","error","-i",str(ROOT/"video/hope.mp4"),"-an","-vf",vf,
              "-frames:v",str(count*GROUP),"-f","rawvideo","-pix_fmt","rgb24","pipe:1"]
@@ -85,9 +85,10 @@ def main():
                     ImageDraw.Draw(frame).rectangle((0,0,W-1,H-1),outline=(42,42,46))
                     for half in range(2):
                         packed.paste(frame.crop((half*112,0,(half+1)*112,H)),(half*224+(sub%2)*112,(sub//2)*126))
-                # Indexed PNGs keep the optional download manageable.
-                image=packed.quantize(colors=256,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE)
-                png=io.BytesIO();image.save(png,format="PNG",compress_level=6)
+                # The overlay is distributed as a release asset, not a Git blob.
+                # Preserve all RGB colours; a shared 256-colour palette across
+                # three frames creates banding and loses fine subtitle detail.
+                png=io.BytesIO();packed.save(png,format="PNG",compress_level=6)
                 name=f"font/hope_shader/f{group}"
                 z.writestr("assets/axoria/textures/"+name+".png",png.getvalue())
                 providers.append({"type":"bitmap","file":"axoria:"+name+".png","height":126,"ascent":24,
@@ -100,7 +101,7 @@ def main():
     with zipfile.ZipFile(out) as z:
         assert z.testzip() is None
         assert len(providers)==count+1
-    print(f"Shader overlay: {count} groups, {count*GROUP} frames at 60 FPS, {out.stat().st_size/1048576:.1f} MiB")
+    print(f"Shader overlay: {count} groups, {count*GROUP} frames at 60 FPS, lossless 24-bit RGB, {out.stat().st_size/1048576:.1f} MiB")
     print("Source may have fewer unique frames than the 60 FPS output.")
 
 if __name__=="__main__":

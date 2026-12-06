@@ -17,12 +17,12 @@ def add_hope_video(files):
     # file limit, reserving room for audio, font JSON and ZIP overhead.
     base_size=sum(len(zlib.compress(content))+2*len(path.encode())+150
                   for path,content in files.items())
-    budget=90*1024*1024-base_size
+    budget=94*1024*1024-base_size
     def render(W,H,palette,FPS):
         margin=max(4,W//112)
         inner_w,inner_h=W-2*margin,H-2*margin
         vf=(f"fps={FPS},scale={inner_w}:{inner_h}:flags=lanczos:"
-            "force_original_aspect_ratio=decrease,"
+            "force_original_aspect_ratio=decrease,unsharp=5:5:0.25:5:5:0.0,"
             f"pad={W}:{H}:(ow-iw)/2:(oh-ih)/2:black,setsar=1")
         raw=subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(source),"-an","-vf",vf,
             "-frames:v",str(FPS*MAX_SECONDS+1),"-f","rawvideo","-pix_fmt","rgb24","pipe:1"],
@@ -62,9 +62,12 @@ def add_hope_video(files):
                 "height":126,"ascent":24,"chars":[chr(0xe100+2*i)+chr(0xe101+2*i)]})
         return count,textures,providers
     # The server can show at most one frame per tick (20 FPS at full TPS).
-    # Prefer smoother playback without reducing the previous 320x180 source
-    # resolution; fall back only if the ZIP would exceed its size budget.
-    for FPS,W,H,palette in ((20,320,180,0),(20,320,180,1),(20,320,180,2),
+    # Keep 20 FPS for the existing shader overlay and audio timing.
+    # Higher resolution is more important than dithering tiny pixels.
+    # 224x252 glyph cells (two halves) still fit a 256x256 font atlas.
+    for FPS,W,H,palette in ((20,448,252,0),(20,448,252,2),
+                            (20,384,216,0),(20,384,216,2),
+                            (20,320,180,0),(20,320,180,1),(20,320,180,2),
                             (15,320,180,0),(15,320,180,1),(15,320,180,2),
                             (10,384,216,0),(10,320,180,0),(10,320,180,1)):
         rendered=render(W,H,palette,FPS)
