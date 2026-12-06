@@ -1442,7 +1442,18 @@ for path in list(files):
                     "assets/axoria/sounds/video/hope.ogg")):
         del files[path]
 sound_defs=json.loads(files["assets/axoria/sounds.json"])
+# Include just the original soundtrack in the normal pack. MCCinema only
+# needs to load its decoder pack, not a second audio pack during the cutscene.
 sound_defs.pop("video.hope",None)
+hope_source=Path("video/hope.mp4")
+assert hope_source.is_file()
+with tempfile.TemporaryDirectory() as hope_temp:
+    hope_audio=Path(hope_temp)/"hope.ogg"
+    subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(hope_source),
+                    "-map","0:a:0","-vn","-ac","2","-c:a","libvorbis","-q:a","4",
+                    str(hope_audio)],check=True)
+    files["assets/axoria/sounds/video/hope.ogg"]=hope_audio.read_bytes()
+sound_defs["video.hope"]={"sounds":[{"name":"axoria:video/hope","stream":True}]}
 files["assets/axoria/sounds.json"]=json.dumps(sound_defs).encode()
 
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
@@ -1453,5 +1464,6 @@ Path("pack-info.properties").write_text(
     "url=https://raw.githubusercontent.com/GxdionSenpai/Axoria-Resourcepack/main/axoria-resourcepack.zip\n"
     + "sha1=" + sha + "\n"
     + voice_resume_property
+    + "hope_audio=1\n"
 )
 print("Published SHA-1:", sha)
