@@ -1541,9 +1541,12 @@ if live_inputs or live_zip:
             source=temp/name
             source.write_bytes(raw)
             output=temp/"voice_stereo.ogg"
-            # Non-positional stereo lets viewers move freely during dialogue.
+            # Keep dialogue non-positional and clearly above the soundtrack.
+            # Loudness normalization handles quieter takes independently;
+            # true-peak limiting leaves headroom for the in-game mixer.
             subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(source),
-                            "-map","0:a:0","-vn","-ac","2","-c:a","libvorbis",
+                            "-map","0:a:0","-vn","-af","loudnorm=I=-12:TP=-2:LRA=5",
+                            "-ac","2","-ar","48000","-c:a","libvorbis",
                             "-q:a","5",str(output)],check=True)
             add_live_audio(Path(name).stem,output.read_bytes())
         music=temp/"guardian_live_music.ogg"
