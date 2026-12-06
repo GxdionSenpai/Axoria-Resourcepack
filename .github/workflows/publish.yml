@@ -54,7 +54,7 @@ jobs:
           cp axoria-resourcepack.zip "$versioned"
           gh release upload latest "$versioned" --clobber
           resume_manifest="$(grep '^voice_resume=' pack-info.properties)"
-          hope_manifest="$(grep -E '^hope_video(_gui)?=' pack-info.properties)"
+          hope_manifest="$(grep -E '^hope_video(_gui|_fps)?=' pack-info.properties)"
           printf 'url=https://github.com/GxdionSenpai/Axoria-Resourcepack/releases/download/latest/%s\nsha1=%s\ngold_portal=1\nmew=1\numbra=1\n' "$versioned" "$sha" > pack-info.properties
           printf '%s\n' "$resume_manifest" "$hope_manifest" >> pack-info.properties
           git config user.name 'github-actions[bot]'
