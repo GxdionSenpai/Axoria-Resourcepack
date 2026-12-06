@@ -1433,8 +1433,17 @@ files["assets/axoria/sounds.json"]=json.dumps(voice_defs).encode()
 assert len(voice_resume_manifest)==27,voice_resume_manifest
 voice_resume_property="voice_resume="+",".join(voice_resume_manifest)+"\n"
 
-from hope_video import add_hope_video
-hope_video_property=add_hope_video(files)
+# Jones now uses MCCinema. Do not send the obsolete inventory video assets,
+# even if an older source-pack.zip contains them. Keep video/hope.mp4 in Git
+# for the server-side cinema downloader and preserve all other assets.
+for path in list(files):
+    if (path.startswith(("assets/axoria/textures/font/hope_video/","assets/axoria/textures/font/hope_shader/"))
+        or path in ("assets/axoria/font/hope_video.json","assets/axoria/font/hope_shader.json",
+                    "assets/axoria/sounds/video/hope.ogg")):
+        del files[path]
+sound_defs=json.loads(files["assets/axoria/sounds.json"])
+sound_defs.pop("video.hope",None)
+files["assets/axoria/sounds.json"]=json.dumps(sound_defs).encode()
 
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
@@ -1444,6 +1453,5 @@ Path("pack-info.properties").write_text(
     "url=https://raw.githubusercontent.com/GxdionSenpai/Axoria-Resourcepack/main/axoria-resourcepack.zip\n"
     + "sha1=" + sha + "\n"
     + voice_resume_property
-    + hope_video_property
 )
 print("Published SHA-1:", sha)
