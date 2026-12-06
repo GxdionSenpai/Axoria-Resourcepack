@@ -1512,8 +1512,8 @@ if live_zip:
                 live_inputs[name]=bundle.read(member)
 else:
     for name in live_hashes:
-        path=Path("audio")/name
-        if path.is_file():live_inputs[name]=path.read_bytes()
+        path=next((p for p in (Path("audio")/name,Path(name)) if p.is_file()),None)
+        if path is not None:live_inputs[name]=path.read_bytes()
 
 live_defs=json.loads(files["assets/axoria/sounds.json"])
 # Source pack may contain stale IDs. Don't advertise old or partial versions.
