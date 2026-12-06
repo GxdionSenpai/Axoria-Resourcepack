@@ -1483,6 +1483,89 @@ for _frame_index, _encoded in enumerate(_guardian_sonic_frames):
     },separators=(",",":")).encode()
 print("Verified 16 isolated violet/pink Guardian sonic boom frames")
 
+# Guardian live-event soundtrack and nine exact owner-supplied recordings.
+# Accept the prepared ZIP in the repository root or audio/, or the ten
+# unpacked files directly under audio/. A missing source keeps old pack
+# builds functional but never advertises a live soundtrack that isn't there.
+live_hashes={
+    "elder_live_01.ogg":"54f4fe8e07cb688e41696157ea7f616d6fb371fc750529ac18b6f94d96508ace",
+    "elder_live_02.ogg":"76b92b7fdeef7fa2a69871fc656422b14227a2c5b456229b7837aa2bd6a11008",
+    "elder_live_03.ogg":"90a700dd2ad8c3df4f970f652721d6173f6361b49260377eb905a1e075c09cd0",
+    "gxdion_live_01.ogg":"f72a5b10969f47cfc2c7497d056fe30355cc9c1227a1884a27c87038619b1e2a",
+    "gxdion_live_02.ogg":"84f40f1152cf73f8fc148b92f93828d8c4ce1cfa16b2ea358df9bd4c243e9f6a",
+    "gxdion_live_03.ogg":"e6053de47b0068bee76f948fd03ff45a0229dd48c5815c52a8cb264a6630da34",
+    "gxdion_live_04.ogg":"10f769a387992ec92ddf55ba08c9346e4b32361ab0b5abaca4ca5db06db5e7b3",
+    "gxdion_live_05.ogg":"d18b3dd48865308697c0a1bda43c32b4d87a42e661783ee8bce15a3733c89bb9",
+    "gxdion_live_06.ogg":"d004430f1473b4c42e284259d38fd8613c118fe0f0c5ebb9e0177489468d3ed3",
+    "guardian_live_music.ogg":"293fd025eb844329fceeaeda704fd85f1fac381b665f355e80ffc9e3761817d6",
+}
+live_inputs={}
+live_zip=next((p for p in (Path("Axoria_Guardian_Liveevent_Audio.zip"),
+    Path("audio/Axoria_Guardian_Liveevent_Audio.zip")) if p.is_file()),None)
+if live_zip:
+    with zipfile.ZipFile(live_zip) as bundle:
+        assert bundle.testzip() is None
+        for member in bundle.namelist():
+            name=Path(member).name
+            if name in live_hashes:
+                if name in live_inputs:raise ValueError("Duplicate live audio: "+name)
+                live_inputs[name]=bundle.read(member)
+else:
+    for name in live_hashes:
+        path=Path("audio")/name
+        if path.is_file():live_inputs[name]=path.read_bytes()
+
+live_defs=json.loads(files["assets/axoria/sounds.json"])
+# Source pack may contain stale IDs. Don't advertise old or partial versions.
+for key in list(live_defs):
+    if key.startswith("guardian.live."):del live_defs[key]
+for key in list(files):
+    if key.startswith("assets/axoria/sounds/guardian/live/"):del files[key]
+guardian_live_audio=0
+if live_inputs or live_zip:
+    if set(live_inputs)!=set(live_hashes):
+        raise ValueError("Missing Guardian live audio: "+str(sorted(set(live_hashes)-set(live_inputs))))
+    for name,raw in live_inputs.items():
+        if hashlib.sha256(raw).hexdigest()!=live_hashes[name]:
+            raise ValueError("Unexpected Guardian live recording bytes: "+name)
+        assert raw.startswith(b"OggS") and b"vorbis" in raw
+    def add_live_audio(name,raw):
+        assert vorbis_channels(raw)==2
+        asset="guardian/live/"+name
+        files["assets/axoria/sounds/"+asset+".ogg"]=raw
+        live_defs["guardian.live."+name]={"sounds":[{"name":"axoria:"+asset,"stream":True}]}
+    with tempfile.TemporaryDirectory() as temp:
+        temp=Path(temp)
+        for name,raw in live_inputs.items():
+            if name=="guardian_live_music.ogg":continue
+            source=temp/name
+            source.write_bytes(raw)
+            output=temp/"voice_stereo.ogg"
+            # Non-positional stereo lets viewers move freely during dialogue.
+            subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(source),
+                            "-map","0:a:0","-vn","-ac","2","-c:a","libvorbis",
+                            "-q:a","5",str(output)],check=True)
+            add_live_audio(Path(name).stem,output.read_bytes())
+        music=temp/"guardian_live_music.ogg"
+        music.write_bytes(live_inputs["guardian_live_music.ogg"])
+        # Preserve the already mixed music (15s fade-in, 20s fade-out).
+        # The world-switch resets the sound engine at 232s. Use an exact
+        # continuation 0.6s later, after the destination has loaded.
+        # 60/120/180 are optional start points for players arriving late.
+        for start,end,key in ((0,232,"music_0"),(60,232,"music_60"),
+                              (120,232,"music_120"),(180,232,"music_180"),
+                              (232.6,300,"music_232")):
+            output=temp/(key+".ogg")
+            subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-ss",str(start),
+                "-i",str(music),"-t",str(end-start),"-map","0:a:0","-vn",
+                "-ac","2","-c:a","libvorbis","-q:a","4",str(output)],check=True)
+            add_live_audio(key,output.read_bytes())
+    guardian_live_audio=1
+    print("Verified 9 Guardian live dialogues and 5 synchronized music segments")
+else:
+    print("Guardian live audio source ZIP not uploaded yet; subtitles remain available.")
+files["assets/axoria/sounds.json"]=json.dumps(live_defs).encode()
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)
@@ -1492,5 +1575,6 @@ Path("pack-info.properties").write_text(
     + "sha1=" + sha + "\n"
     + voice_resume_property
     + "hope_audio=1\n"
+    + "guardian_live_audio="+str(guardian_live_audio)+"\n"
 )
 print("Published SHA-1:", sha)
