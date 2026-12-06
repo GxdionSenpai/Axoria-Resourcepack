@@ -1287,6 +1287,8 @@ from mew_pet import add_mew
 add_mew(files)
 from umbra_pet import add_umbra
 add_umbra(files)
+from astralis_pet import add_astralis
+add_astralis(files)
 # Cobblemon 1.8.4 Umbreon cry (transcoded from supplied asset).
 # Mew's original cry and ambient files are silent placeholders.
 pet_audio=Path(__file__).resolve().parent / "audio" / "umbra_cry.opus"

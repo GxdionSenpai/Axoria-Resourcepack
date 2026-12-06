@@ -7,6 +7,7 @@ on:
       - 'build_pack.py'
       - 'mew_pet.py'
       - 'umbra_pet.py'
+      - 'astralis_pet.py'
       - 'audio/**'
       - 'season1_guardian_weapons.b85'
       - 'new_custom_item_art.py'
