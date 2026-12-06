@@ -27,7 +27,9 @@ def vanilla_assets():
     assert hashlib.sha1(data).hexdigest()==client["sha1"]
     with zipfile.ZipFile(io.BytesIO(data)) as jar:
         shader=jar.read("assets/minecraft/shaders/core/text.vsh").decode()
-        pack=json.loads(jar.read("pack.mcmeta"))
+    # The published base pack already has working 26.3 format metadata.
+    with zipfile.ZipFile(ROOT/"axoria-resourcepack.zip") as base:
+        pack={"pack":json.loads(base.read("pack.mcmeta"))["pack"]}
     return shader,pack
 
 def main():
