@@ -1456,6 +1456,33 @@ with tempfile.TemporaryDirectory() as hope_temp:
 sound_defs["video.hope"]={"sounds":[{"name":"axoria:video/hope","stream":True}]}
 files["assets/axoria/sounds.json"]=json.dumps(sound_defs).encode()
 
+# Event-only Warden shockwave: original vanilla particle silhouettes,
+# recolored violet/pink and exposed as isolated item-display frames.
+# The vanilla minecraft:sonic_boom particle and normal Wardens stay untouched.
+_guardian_sonic_frames = ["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"]
+for _frame_index, _encoded in enumerate(_guardian_sonic_frames):
+    _frame = Image.open(BytesIO(base64.b64decode(_encoded))).convert("RGBA")
+    if _frame.size != (32,32):
+        raise ValueError("Invalid Guardian sonic boom frame")
+    _pixels = []
+    for _r,_g,_b,_a in _frame.getdata():
+        # Preserve vanilla transparency and luminance pattern, swap hue.
+        _v = max(_r,_g,_b)/255
+        _pixels.append((int(94+161*_v),int(18+106*_v*_v),int(155+100*_v),_a) if _a else (0,0,0,0))
+    _frame.putdata(_pixels)
+    _out = BytesIO()
+    _frame.save(_out,format="PNG",optimize=True)
+    _key="guardian_live_sonic_"+str(_frame_index)
+    files["assets/axoria/textures/item/"+_key+".png"]=_out.getvalue()
+    files["assets/axoria/models/item/"+_key+".json"]=json.dumps({
+        "parent":"minecraft:item/generated",
+        "textures":{"layer0":"axoria:item/"+_key}
+    },separators=(",",":")).encode()
+    files["assets/axoria/items/"+_key+".json"]=json.dumps({
+        "model":{"type":"minecraft:model","model":"axoria:item/"+_key}
+    },separators=(",",":")).encode()
+print("Verified 16 isolated violet/pink Guardian sonic boom frames")
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)
