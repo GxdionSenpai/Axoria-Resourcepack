@@ -1571,6 +1571,85 @@ else:
     print("Guardian live audio source ZIP not uploaded yet; subtitles remain available.")
 files["assets/axoria/sounds.json"]=json.dumps(live_defs).encode()
 
+# Fifteen Endgame material families. All worn armor and inventory armor
+# icons use the exact vanilla diamond pixel geometry and UVs, not leather.
+# Only tagged Netherite items select these models; existing items are untouched.
+ENDGAME_PALETTES=[
+    ("cryonit",((19,53,95),(53,134,188),(123,218,250),(216,250,255))),
+    ("floranit",((22,59,25),(47,130,45),(117,211,79),(210,255,162))),
+    ("voltrium",((18,33,96),(42,80,209),(76,173,255),(255,237,103))),
+    ("aurorium",((83,43,9),(155,102,19),(248,194,44),(255,248,172))),
+    ("titanit",((26,30,38),(77,86,102),(158,174,188),(232,238,245))),
+    ("infernite",((76,9,10),(167,30,16),(250,75,27),(255,196,93))),
+    ("voidium",((15,9,31),(49,24,91),(111,54,164),(206,115,246))),
+    ("sanguinit",((63,4,17),(143,11,40),(219,31,66),(255,135,150))),
+    ("abyssit",((7,38,53),(17,92,112),(37,173,179),(137,244,227))),
+    ("nekronit",((21,35,27),(43,91,51),(95,169,66),(203,240,143))),
+    ("astralith",((19,15,66),(62,52,146),(115,113,224),(224,207,255))),
+    ("celestium",((82,88,103),(156,174,195),(219,234,244),(255,255,255))),
+    ("fortunium",((74,13,72),(164,31,148),(236,93,207),(255,210,239))),
+    ("chronium",((69,42,16),(159,91,39),(221,161,75),(147,236,219))),
+    ("draconium",((48,13,20),(126,25,56),(231,74,92),(255,185,132))),
+]
+endgame_parts=("helmet","chestplate","leggings","boots","pickaxe","axe","shovel","hoe","sword","ingot")
+def endgame_tint(image,palette,tool=False):
+    image=image.convert("RGBA")
+    def colored(px):
+        r,g,b,a=px
+        if not a:return False
+        return not tool or (r>=145 and g>=93 and r>g*1.12)
+    values=[.2126*r+.7152*g+.0722*b for r,g,b,a in image.getdata() if colored((r,g,b,a))]
+    if not values:raise ValueError("Missing colored pixels")
+    lo,hi=min(values),max(values)
+    def tint(px):
+        r,g,b,a=px
+        if not a:return (0,0,0,0)
+        if not colored(px):return px
+        v=max(0,min(1,(.2126*r+.7152*g+.0722*b-lo)/max(1,hi-lo)))*3
+        i=min(2,int(v));f=v-i
+        return tuple(round(palette[i][j]*(1-f)+palette[i+1][j]*f) for j in range(3))+(a,)
+    image.putdata([tint(px) for px in image.getdata()])
+    return image
+def endgame_png(path,image,size):
+    image=image.resize(size,Image.Resampling.NEAREST)
+    assert image.getbbox() is not None
+    data=BytesIO();image.save(data,format="PNG",optimize=True);files[path]=data.getvalue()
+for index,(name,palette) in enumerate(ENDGAME_PALETTES):
+    armor="endgame_"+name
+    for layer in ("humanoid","humanoid_leggings"):
+        image=endgame_tint(Image.open(Path("diamond-vanilla")/(layer+".png")),palette)
+        endgame_png("assets/axoria/textures/entity/equipment/"+layer+"/"+armor+".png",image,(256,128))
+    files["assets/axoria/equipment/"+armor+".json"]=json.dumps({"layers":{
+        "humanoid":[{"texture":"axoria:"+armor}],
+        "humanoid_leggings":[{"texture":"axoria:"+armor}]
+    }},separators=(",",":")).encode()
+    for part_idx,part in enumerate(endgame_parts):
+        key=armor+"_"+part
+        if part_idx<4:
+            image=endgame_tint(Image.open(Path("diamond-vanilla")/(part+".png")),palette)
+        else:
+            # Vanilla silhouettes; preserve wooden tool handles, color only metal.
+            vanilla="gold_ingot" if part=="ingot" else "golden_"+part
+            image=endgame_tint(Image.open(BytesIO(base64.b64decode(beta_vanilla[vanilla]))),palette,part!="ingot")
+        endgame_png("assets/axoria/textures/item/"+key+".png",image,(128,128))
+        files["assets/axoria/models/item/"+key+".json"]=json.dumps({
+            "parent":"minecraft:item/generated" if part_idx<4 or part=="ingot" else "minecraft:item/handheld",
+            "textures":{"layer0":"axoria:item/"+key}
+        },separators=(",",":")).encode()
+        files["assets/axoria/items/"+key+".json"]=json.dumps({"model":{"type":"minecraft:model","model":"axoria:item/"+key}},separators=(",",":")).encode()
+for part_idx,part in enumerate(endgame_parts):
+    vanilla="netherite_"+part
+    path="assets/minecraft/items/"+vanilla+".json"
+    fallback=json.loads(files[path])["model"] if path in files else {"type":"minecraft:model","model":"minecraft:item/"+vanilla}
+    entries=[]
+    for index,(name,_) in enumerate(ENDGAME_PALETTES):
+        cmd=5000+index*16+part_idx
+        entries.extend([{"threshold":cmd,"model":{"type":"minecraft:model","model":"axoria:item/endgame_"+name+"_"+part}},{"threshold":cmd+.5,"model":fallback}])
+    files[path]=json.dumps({"model":{"type":"minecraft:range_dispatch","property":"minecraft:custom_model_data","index":0,"fallback":fallback,"entries":entries}},separators=(",",":")).encode()
+assert len(ENDGAME_PALETTES)==15
+assert len({hashlib.sha256(files["assets/axoria/textures/entity/equipment/humanoid/endgame_"+name+".png"]).hexdigest() for name,_ in ENDGAME_PALETTES})==15
+print("Verified 15 diamond-derived armor sets, 135 gear icons, 15 ingot icons")
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)
@@ -1582,5 +1661,6 @@ Path("pack-info.properties").write_text(
     + "hope_audio=1\n"
     + "guardian_live_audio="+str(guardian_live_audio)+"\n"
     + "guardian_live_timing="+("2" if guardian_live_audio else "0")+"\n"
+    + "endgame_gear=1\n"
 )
 print("Published SHA-1:", sha)
