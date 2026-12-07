@@ -1614,26 +1614,38 @@ def endgame_png(path,image,size):
     image=image.resize(size,Image.Resampling.NEAREST)
     assert image.getbbox() is not None
     data=BytesIO();image.save(data,format="PNG",optimize=True);files[path]=data.getvalue()
-# Actual ore-block look: preserve authentic vanilla stone/netherrack base
-# pixels, add differently colored mineral facets, and display only over
-# server-tagged generated ores. Ordinary concrete keeps its own texture.
-# Individually shaped 32px tool heads with material-specific metalwork.
-endgame_stone_sources=["iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAZElEQVR42jWNsQ0AMQjEGJcB3HsEr/xSkncBOgkfUyXIguoo4mEXGdkFFvBdlGmpwKCAWIWOeYFladCK4n2BXZZn6vR3dsXRfLnKWfFoXmtUrX81AiboaZ9u4I1G8KdqPICl6AdyLn2NfcJFIAAAAABJRU5ErkJggg==","iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAFVBMVEWFQkJyMjJlKChXISFQGxtRFRVBFhZSHStNAAAAe0lEQVR42g3JsRGDMBAEwIMK9A8UcNKrABgPud6IHIzJ7VH/NdibLl6XSfwyYUm7j3esUF2vVI3oaDOH0xHUQy8l4UgHxKLiHD/Uyg7D7fpWB4xWo2TCgzZyujBTW5C9wYrdJbcHTi15O5j/FaZtCRNc+udORmwcubrEH0CdFhUpwFc0AAAAAElFTkSuQmCC"]
+# Authentic 1.21.4 vanilla ore pixel geometry. Recolor only mineral pixels.
+# Nether ores retain the original Ancient Debris side and end grain.
+# Source: InventivetalentDev/minecraft-assets, 1.21.4 block textures.
+endgame_ore_sources={
+    "diamond":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAHlBMVEXV//Z359GNrbGioqIe0NaPj49/f390dHQjlphnZ2fHnuD/AAAAiElEQVR42gVAMQrCMBR93sChg45WmgsI4lwQM4qShK5C3sdRoT9kLTi42SEtva3AR9GcogO1OC+LQpbzc84bwvlmHHyToMzFaCCi/Layyj3StbLGkujKvl5u8YCx9XmlDHiY6WWH+xGTXkrdzQlkdGH8eEg3hXVlA9zuq6e2IeTtfDRJQbIn6f6qxS+NaJn2aQAAAABJRU5ErkJggg==",
+    "debris_side":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAFVBMVEWVhn5+YFllR0BdNCxKLCNBHhUzGBAKcpvAAAAAdUlEQVR42gVAuRHCMBBcngJkD5BrD3K4lcnxyRSAjXMY0X8LDPy8PEe7OOjpGCwGXftsKkJQGhw9QnX4dSbMLWGVAtOHeVNLwfQl2WrF9HI3oMNpFm8kseadgjSsY9pWOvGelRengIPUZAl5E6WFCFq9P7DnH7+IF56stQIhAAAAAElFTkSuQmCC",
+    "debris_top":"iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAFVBMVEWVhn5+YFllR0BdNCxKLCNBHhUzGBAKcpvAAAAAhElEQVR42g3GvRaCIAAG0A9LZiR1Dk85m3qa1SPNED8znIL3fwS904Vj4DINL8QyJwEygnG2u6wKDNmCb7vCf3Y+8RjwW/t7rcOZ57vUMWjYlrYqLBaSXh9ViBJN2WRnggStNcS8fED7ZJ2PZ6aRkWK6gTU+J7tRmAqk88rgexHdSog+AONGGxKM90UuAAAAAElFTkSuQmCC",
+}
 endgame_nether={"infernite","voidium","sanguinit","abyssit","nekronit","celestium","chronium","draconium"}
+def recolor_ore(source,palette,nether=False):
+    original=Image.open(BytesIO(base64.b64decode(endgame_ore_sources[source]))).convert("RGBA")
+    assert original.size==(16,16)
+    pixels=list(original.getdata())
+    def mineral(px):
+        r,g,b,a=px
+        return bool(a and (r>=93 if nether else (g>r and b>r)))
+    layer=Image.new("RGBA",original.size)
+    layer.putdata([px if mineral(px) else (0,0,0,0) for px in pixels])
+    colored=endgame_tint(layer,palette)
+    return Image.alpha_composite(original,colored)
 for index,(name,palette) in enumerate(ENDGAME_PALETTES):
     ore_name="endgame_ore_"+name
-    ore=Image.open(BytesIO(base64.b64decode(endgame_stone_sources[int(name in endgame_nether)]))).convert("RGBA")
-    assert ore.size==(16,16)
-    d=ImageDraw.Draw(ore)
-    for cluster,(x,y) in enumerate(((3,4),(10,3),(12,10),(5,11),(2,8))):
-        x=max(1,min(13,x+((index+cluster*3)%3)-1))
-        y=max(1,min(13,y+((index*3+cluster)%3)-1))
-        d.polygon([(x-1,y),(x,y-2),(x+2,y-1),(x+2,y+1),(x,y+2),(x-1,y+1)],fill=palette[0]+(255,))
-        d.polygon([(x,y-1),(x+1,y-1),(x+2,y),(x+1,y+1),(x,y+1)],fill=palette[2]+(255,))
-        d.point((x,y-1),fill=palette[3]+(255,))
-        d.point((x+1,y+1),fill=palette[1]+(255,))
+    if name in endgame_nether:
+        ore=recolor_ore("debris_side",palette,True)
+        top=recolor_ore("debris_top",palette,True)
+        endgame_png("assets/axoria/textures/block/"+ore_name+"_top.png",top,(32,32))
+        ore_model={"parent":"minecraft:block/cube_column","textures":{"side":"axoria:block/"+ore_name,"end":"axoria:block/"+ore_name+"_top"}}
+    else:
+        ore=recolor_ore("diamond",palette)
+        ore_model={"parent":"minecraft:block/cube_all","textures":{"all":"axoria:block/"+ore_name}}
     endgame_png("assets/axoria/textures/block/"+ore_name+".png",ore,(32,32))
-    files["assets/axoria/models/block/"+ore_name+".json"]=json.dumps({"parent":"minecraft:block/cube_all","textures":{"all":"axoria:block/"+ore_name}},separators=(",",":")).encode()
+    files["assets/axoria/models/block/"+ore_name+".json"]=json.dumps(ore_model,separators=(",",":")).encode()
     files["assets/axoria/items/"+ore_name+".json"]=json.dumps({"model":{"type":"minecraft:model","model":"axoria:block/"+ore_name}},separators=(",",":")).encode()
     armor="endgame_"+name
     for layer in ("humanoid","humanoid_leggings"):
