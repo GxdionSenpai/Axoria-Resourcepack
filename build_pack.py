@@ -1618,90 +1618,6 @@ def endgame_png(path,image,size):
 # pixels, add differently colored mineral facets, and display only over
 # server-tagged generated ores. Ordinary concrete keeps its own texture.
 # Individually shaped 32px tool heads with material-specific metalwork.
-def distinct_endgame_tool(image,name,part,palette,index):
-    from PIL import ImageDraw
-    im=image.resize((32,32),Image.Resampling.NEAREST)
-    d=ImageDraw.Draw(im)
-    dark,mid,bright,light=[c+(255,) for c in palette]
-    # Replace the entire head, preserving diagonal haft. Each tool type has
-    # a readable silhouette; each family has a distinctive edge and motif.
-    # Head positions use the vanilla upper-right diagonal tool orientation.
-    d.polygon([(0,0),(31,0),(31,19),(21,19),(12,10),(0,10)],fill=(0,0,0,0))
-    d.polygon([(3,29),(6,31),(25,12),(22,9)],fill=dark)
-    d.line([(5,29),(23,11)],fill=mid,width=2)
-    d.line([(7,25),(11,21)],fill=light,width=2)
-    heads={
-        "pickaxe":[(8,3),(15,0),(25,2),(31,8),(31,17),(27,17),(24,9),(16,6),(10,8)],
-        "axe":[(13,2),(22,1),(29,6),(30,14),(24,19),(16,15),(12,9)],
-        "shovel":[(20,1),(28,2),(31,8),(27,16),(20,19),(14,13),(15,7)],
-        "hoe":[(9,3),(17,0),(27,2),(31,7),(27,10),(19,6),(12,8)],
-        "sword":[(13,13),(24,1),(31,0),(31,7),(19,19),(21,23),(17,26),(8,17),(10,13)],
-    }
-    pts=heads[part]
-    # Different silhouette profiles, not just recolors.
-    mode=index%5
-    def shape_point(p):
-        x,y=p
-        if mode==1:x=x-2 if x<20 else x
-        elif mode==2:y=y+2 if x<22 else y
-        elif mode==3:x=x+2 if x<20 else x-1
-        elif mode==4:y=y+3 if x>22 else y
-        return (max(0,min(31,x)),max(0,min(31,y)))
-    pts=[shape_point(p) for p in pts]
-    d.polygon(pts,fill=dark)
-    mask=Image.new("L",(32,32),0);ImageDraw.Draw(mask).polygon(pts,fill=255)
-    from PIL import ImageFilter
-    inner=mask.filter(ImageFilter.MinFilter(3))
-    detail=Image.new("RGBA",(32,32));q=ImageDraw.Draw(detail)
-    q.rectangle((0,0,31,31),fill=mid)
-    # Material-specific motifs: frost facets, vines, lightning, golden inlay,
-    # industrial rivets, magma cracks, void split, blood vein, tidal waves,
-    # soul runes, stars, celestial wings, gems, clockwork and dragon scales.
-    if name=="cryonit":
-        for x in range(8,32,5):q.line((x,0,x-6,19),fill=bright,width=2)
-        q.line((15,1,29,9),fill=light,width=2)
-    elif name=="floranit":
-        q.line([(10,15),(15,6),(23,11),(28,1)],fill=bright,width=3)
-        for x,y in [(15,5),(21,10),(27,4)]:q.ellipse((x-2,y-2,x+2,y+2),fill=light)
-    elif name=="voltrium":
-        q.line([(10,3),(22,5),(17,11),(30,9)],fill=light,width=3)
-    elif name=="aurorium":
-        q.rectangle((13,4,27,13),outline=light,width=2);q.polygon([(20,4),(24,8),(20,12),(16,8)],fill=bright)
-    elif name=="titanit":
-        q.rectangle((10,4,30,7),fill=bright)
-        for x in (13,19,25):q.rectangle((x,9,x+2,11),fill=light)
-    elif name=="infernite":
-        q.line([(10,3),(18,9),(21,4),(25,13),(31,8)],fill=light,width=2)
-        q.line([(18,9),(15,15)],fill=bright,width=2)
-    elif name=="voidium":
-        q.line([(17,0),(21,8),(18,12),(25,19)],fill=dark,width=4)
-        q.line([(19,0),(23,8),(20,12),(27,19)],fill=light,width=1)
-    elif name=="sanguinit":
-        q.line([(10,3),(18,8),(26,4),(30,12)],fill=bright,width=3)
-        q.ellipse((20,7,24,13),fill=light)
-    elif name=="abyssit":
-        for y in (4,10,16):q.arc((9,y-4,31,y+4),0,180,fill=light,width=2)
-    elif name=="nekronit":
-        for x,y in ((15,6),(23,9),(28,4)):
-            q.rectangle((x-2,y-2,x+2,y+2),outline=bright,width=1);q.point((x,y),fill=light)
-    elif name=="astralith":
-        for x,y in ((13,5),(20,11),(27,4),(29,14)):
-            q.line((x-2,y,x+2,y),fill=light);q.line((x,y-2,x,y+2),fill=light)
-    elif name=="celestium":
-        for x in (13,18,23,28):q.line((x,1,x-5,16),fill=light,width=2)
-    elif name=="fortunium":
-        for x,y in ((14,6),(21,10),(27,4)):
-            q.polygon([(x,y-3),(x+3,y),(x,y+3),(x-3,y)],fill=bright,outline=light)
-    elif name=="chronium":
-        q.ellipse((16,3,28,15),outline=light,width=2)
-        q.line([(22,5),(22,9),(26,11)],fill=bright,width=2)
-    else:
-        for y in (2,7,12):
-            for x in (13,20,27):q.polygon([(x,y),(x+3,y+3),(x,y+5),(x-3,y+3)],fill=bright,outline=dark)
-        q.line((25,2,30,6),fill=light,width=2)
-    im.paste(detail,(0,0),inner)
-    return im
-
 endgame_stone_sources=["iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAZElEQVR42jWNsQ0AMQjEGJcB3HsEr/xSkncBOgkfUyXIguoo4mEXGdkFFvBdlGmpwKCAWIWOeYFladCK4n2BXZZn6vR3dsXRfLnKWfFoXmtUrX81AiboaZ9u4I1G8KdqPICl6AdyLn2NfcJFIAAAAABJRU5ErkJggg==","iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAFVBMVEWFQkJyMjJlKChXISFQGxtRFRVBFhZSHStNAAAAe0lEQVR42g3JsRGDMBAEwIMK9A8UcNKrABgPud6IHIzJ7VH/NdibLl6XSfwyYUm7j3esUF2vVI3oaDOH0xHUQy8l4UgHxKLiHD/Uyg7D7fpWB4xWo2TCgzZyujBTW5C9wYrdJbcHTi15O5j/FaZtCRNc+udORmwcubrEH0CdFhUpwFc0AAAAAElFTkSuQmCC"]
 endgame_nether={"infernite","voidium","sanguinit","abyssit","nekronit","celestium","chronium","draconium"}
 for index,(name,palette) in enumerate(ENDGAME_PALETTES):
@@ -1734,7 +1650,6 @@ for index,(name,palette) in enumerate(ENDGAME_PALETTES):
         else:
             vanilla="gold_ingot" if part=="ingot" else "golden_"+part
             image=endgame_tint(Image.open(BytesIO(base64.b64decode(beta_vanilla[vanilla]))),palette,part!="ingot")
-            if part!="ingot":image=distinct_endgame_tool(image,name,part,palette,index)
         endgame_png("assets/axoria/textures/item/"+key+".png",image,(128,128))
         files["assets/axoria/models/item/"+key+".json"]=json.dumps({
             "parent":"minecraft:item/generated" if part_idx<4 or part=="ingot" else "minecraft:item/handheld",
