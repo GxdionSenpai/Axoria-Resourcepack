@@ -1614,7 +1614,26 @@ def endgame_png(path,image,size):
     image=image.resize(size,Image.Resampling.NEAREST)
     assert image.getbbox() is not None
     data=BytesIO();image.save(data,format="PNG",optimize=True);files[path]=data.getvalue()
+# Actual ore-block look: preserve authentic vanilla stone/netherrack base
+# pixels, add differently colored mineral facets, and display only over
+# server-tagged generated ores. Ordinary concrete keeps its own texture.
+endgame_stone_sources=["iVBORw0KGgoAAAANSUhEUgAAABAAAAAQCAAAAAA6mKC9AAAAZElEQVR42jWNsQ0AMQjEGJcB3HsEr/xSkncBOgkfUyXIguoo4mEXGdkFFvBdlGmpwKCAWIWOeYFladCK4n2BXZZn6vR3dsXRfLnKWfFoXmtUrX81AiboaZ9u4I1G8KdqPICl6AdyLn2NfcJFIAAAAABJRU5ErkJggg==","iVBORw0KGgoAAAANSUhEUgAAABAAAAAQBAMAAADt3eJSAAAAFVBMVEWFQkJyMjJlKChXISFQGxtRFRVBFhZSHStNAAAAe0lEQVR42g3JsRGDMBAEwIMK9A8UcNKrABgPud6IHIzJ7VH/NdibLl6XSfwyYUm7j3esUF2vVI3oaDOH0xHUQy8l4UgHxKLiHD/Uyg7D7fpWB4xWo2TCgzZyujBTW5C9wYrdJbcHTi15O5j/FaZtCRNc+udORmwcubrEH0CdFhUpwFc0AAAAAElFTkSuQmCC"]
+endgame_nether={"infernite","voidium","sanguinit","abyssit","nekronit","celestium","chronium","draconium"}
 for index,(name,palette) in enumerate(ENDGAME_PALETTES):
+    ore_name="endgame_ore_"+name
+    ore=Image.open(BytesIO(base64.b64decode(endgame_stone_sources[int(name in endgame_nether)]))).convert("RGBA")
+    assert ore.size==(16,16)
+    d=ImageDraw.Draw(ore)
+    for cluster,(x,y) in enumerate(((3,4),(10,3),(12,10),(5,11),(2,8))):
+        x=max(1,min(13,x+((index+cluster*3)%3)-1))
+        y=max(1,min(13,y+((index*3+cluster)%3)-1))
+        d.polygon([(x-1,y),(x,y-2),(x+2,y-1),(x+2,y+1),(x,y+2),(x-1,y+1)],fill=palette[0]+(255,))
+        d.polygon([(x,y-1),(x+1,y-1),(x+2,y),(x+1,y+1),(x,y+1)],fill=palette[2]+(255,))
+        d.point((x,y-1),fill=palette[3]+(255,))
+        d.point((x+1,y+1),fill=palette[1]+(255,))
+    endgame_png("assets/axoria/textures/block/"+ore_name+".png",ore,(32,32))
+    files["assets/axoria/models/block/"+ore_name+".json"]=json.dumps({"parent":"minecraft:block/cube_all","textures":{"all":"axoria:block/"+ore_name}},separators=(",",":")).encode()
+    files["assets/axoria/items/"+ore_name+".json"]=json.dumps({"model":{"type":"minecraft:model","model":"axoria:block/"+ore_name}},separators=(",",":")).encode()
     armor="endgame_"+name
     for layer in ("humanoid","humanoid_leggings"):
         image=endgame_tint(Image.open(Path("diamond-vanilla")/(layer+".png")),palette)
@@ -1648,7 +1667,7 @@ for part_idx,part in enumerate(endgame_parts):
     files[path]=json.dumps({"model":{"type":"minecraft:range_dispatch","property":"minecraft:custom_model_data","index":0,"fallback":fallback,"entries":entries}},separators=(",",":")).encode()
 assert len(ENDGAME_PALETTES)==15
 assert len({hashlib.sha256(files["assets/axoria/textures/entity/equipment/humanoid/endgame_"+name+".png"]).hexdigest() for name,_ in ENDGAME_PALETTES})==15
-print("Verified 15 diamond-derived armor sets, 135 gear icons, 15 ingot icons")
+print("Verified 15 diamond-derived armor sets, 135 gear icons, 15 ingot icons and 15 ore block models")
 
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
@@ -1661,6 +1680,6 @@ Path("pack-info.properties").write_text(
     + "hope_audio=1\n"
     + "guardian_live_audio="+str(guardian_live_audio)+"\n"
     + "guardian_live_timing="+("2" if guardian_live_audio else "0")+"\n"
-    + "endgame_gear=1\n"
+    + "endgame_gear=2\n"
 )
 print("Published SHA-1:", sha)
