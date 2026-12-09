@@ -1589,6 +1589,30 @@ else:
     print("Guardian live audio source ZIP not uploaded yet; subtitles remain available.")
 files["assets/axoria/sounds.json"]=json.dumps(live_defs).encode()
 
+# Owner-supplied earthquake recording, trimmed to its audible first 12 seconds.
+# Source is split into binary chunks for transport; validate the original encoded bytes.
+quake_source_dir=Path(__file__).resolve().parent / "audio" / "earthquake_source"
+quake_raw=b"".join((quake_source_dir / f"part_{i:02d}.bin").read_bytes() for i in range(5))
+assert hashlib.sha256(quake_raw).hexdigest()=="8ef566748e47f0b668893be773a5ba9496752b940ffbd29f8cfbdf9f0872c1e3"
+quake_defs=json.loads(files.get("assets/axoria/sounds.json",b"{}"))
+with tempfile.TemporaryDirectory() as temp:
+    temp=Path(temp)
+    source=temp/"earthquake.opus"
+    source.write_bytes(quake_raw)
+    for stage,duration in enumerate((3,5,8,12),1):
+        output=temp/f"stage_{stage}.ogg"
+        subprocess.run(["ffmpeg","-nostdin","-v","error","-y","-i",str(source),
+            "-map","0:a:0","-t",str(duration),"-af",f"afade=t=in:d=0.15,afade=t=out:st={duration-0.5}:d=0.5",
+            "-ac","2","-ar","44100","-c:a","libvorbis","-q:a","4",str(output)],check=True)
+        raw=output.read_bytes()
+        assert raw.startswith(b"OggS") and b"vorbis" in raw
+        asset=f"guardian/earthquake_{stage}"
+        files[f"assets/axoria/sounds/{asset}.ogg"]=raw
+        quake_defs[f"guardian.earthquake_{stage}"]={"sounds":[{"name":"axoria:"+asset,"stream":True}]}
+files["assets/axoria/sounds.json"]=json.dumps(quake_defs).encode()
+files["credits/earthquake.txt"]=b"Realistic Earthquake Sound Effect [High Quality] - SoundEffectsFactory; owner-supplied recording, edited for Axoria."
+print("Verified four Guardian earthquake audio stages.")
+
 # Fifteen Endgame material families. All worn armor and inventory armor
 # icons use the exact vanilla diamond pixel geometry and UVs, not leather.
 # Only tagged Netherite items select these models; existing items are untouched.
@@ -1725,5 +1749,6 @@ Path("pack-info.properties").write_text(
     + "guardian_live_timing="+("2" if guardian_live_audio else "0")+"\n"
     + "endgame_gear=2\n"
     + "guardian_countdown=1\n"
+    + "guardian_earthquake_audio=1\n"
 )
 print("Published SHA-1:", sha)
