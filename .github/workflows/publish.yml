@@ -61,8 +61,9 @@ jobs:
           guardian_live_timing_manifest="$(grep '^guardian_live_timing=' pack-info.properties)"
           endgame_gear_manifest="$(grep '^endgame_gear=' pack-info.properties)"
           guardian_countdown_manifest="$(grep '^guardian_countdown=' pack-info.properties)"
+          guardian_earthquake_audio_manifest="$(grep '^guardian_earthquake_audio=' pack-info.properties)"
           printf 'url=https://github.com/GxdionSenpai/Axoria-Resourcepack/releases/download/latest/%s\nsha1=%s\ngold_portal=1\nmew=1\numbra=1\n' "$versioned" "$sha" > pack-info.properties
-          printf '%s\n' "$resume_manifest" "$hope_audio_manifest" "$guardian_live_audio_manifest" "$guardian_live_timing_manifest" "$endgame_gear_manifest" "$guardian_countdown_manifest" >> pack-info.properties
+          printf '%s\n' "$resume_manifest" "$hope_audio_manifest" "$guardian_live_audio_manifest" "$guardian_live_timing_manifest" "$endgame_gear_manifest" "$guardian_countdown_manifest" "$guardian_earthquake_audio_manifest" >> pack-info.properties
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           # Publish the exact ZIP and its matching SHA-1 manifest atomically.
