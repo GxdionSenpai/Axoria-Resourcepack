@@ -622,6 +622,8 @@ with Image.open(BytesIO(logo_data)) as logo_check:
     if logo_check.size != (256, 118):
         raise RuntimeError("Axoria ESC logo must be 256x118 PNG, got "+str(logo_check.size))
 files["assets/axoria/textures/font/esc_logo.png"]=logo_data
+# Native sidebar bitmap title, anchored above the text baseline.
+files["assets/axoria/font/scoreboard_logo.json"]=json.dumps({"providers":[{"type":"bitmap","file":"axoria:font/esc_logo.png","height":28,"ascent":28,"chars":[chr(0xE001)]}]}).encode("utf-8")
 font_file="assets/minecraft/font/default.json"
 # Match vanilla Minecraft 1.21 font/default.json exactly, only prepending
 # one bitmap glyph. This preserves all standard, uniform and unifont symbols.
@@ -1759,5 +1761,6 @@ Path("pack-info.properties").write_text(
     + "guardian_countdown=1\n"
     + "guardian_earthquake_audio=1\n"
     + "santa_helmet=1\n"
+    + "scoreboard_logo=1\n"
 )
 print("Published SHA-1:", sha)
