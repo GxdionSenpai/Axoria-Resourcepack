@@ -33,6 +33,13 @@ with zipfile.ZipFile(source) as source_zip:
     assert source_zip.testzip() is None
     assert "pack.mcmeta" in source_zip.namelist()
     files = {name: source_zip.read(name) for name in source_zip.namelist() if not name.endswith("/")}
+# Fixed Santa helmet skin supplied by the owner; never resolve a live player skin.
+import base64
+santa_skin = base64.b64decode("iVBORw0KGgoAAAANSUhEUgAAAEAAAABACAMAAACdt4HsAAAAUVBMVEUAAAAdHSEwMDA0JiFEMihXPzFoHChpSzuHGyqSGyudEymnESm7ysrACTDIPT/KiZbP29vjr6/j6uru0cbu49Dy9fX5tGP9347/h0z/6rD///9VbRjPAAAAAXRSTlMAQObYZgAAA3VJREFUWMPFV4t22yAMdetHkcErNlHa8v8fuisBMUnjzom3M53WgA0XXYEeaZosg7VkrR2YI8fI3DwqZCeLP8J6D4jHAYwxw4BH9DOE4+MASQMT3Xw6hScAVgoC8AQFShRoifMcQlye1kDOAKfwjA1EyHAC2E9hgO660k6TNHIZwGQYMEbf7NgZyk/gj9lEYgcAkWBg9UTDHwH8AvHeOXSYpc1vGHA2+ubud1lpoSWaheMSefGLkteOvlgwMjEuOmzq7035buV7w7zMwS0hvIbT6fQawuLCjNmQOOBKiznDtdJlOIkCjcP6k2fnQpjfQ3CO/QkIaNUpXLVgfr9G8E6fsotPHKAYGi8O6b3eBtggyfp91WTRj4s4r5Di+OuXNumNUOb6Psjd2rrhROS7rm2l/3n+EM9UIZtu1+XIiTBtC6Dv9dPLy8s2gKWu/3cASqHtepmoR+73UdAbDIDy0K0zgAouOi636IO/LLWHaATFqSVh1kVO3riKh+ACxKb1Vy5mzLgiqzdBSFBJu4jW4qZw2gkrMwDVFEa8FQ9WdW1aZVSBBCAqAJdGAExp2lQD2FEi0ZQmJ7LQCFeI7JUN0rwMYG81oKxuMaJEtjI722ATwDu1XbGhngZNlgGQCasGpBRsNktNQVxOnEYFtstW8qvFMoAcwX0AcX1EGhH0O5Xzx9dXl6WHdJ0CXOxaAXStzmpVLmvOr69ffe6/9W9vfZfuS9rnKmZ3bS+blM0SUvd5Pn8U0F5fK0Bhyt80aNuiQuKdfKDup03SrL67FxTuOvoDUtz5/wEcpvC0aArhHL19OWG0/hhubPiYXkhZBwH4sG32TsxxoNjOX2y7eycniTzXVPHiJgfPoJF4sPsC3o0HTXM3HuzmJ/HghqrGg8z0CqDtkh+k1HiAdrVYQrPwWZOvqUZb6/s1zihANUaO2YhCfxPgMIWq2EjFQlU3SMKTnEe0eZ+ZS1woOa7UDbkgkOrAWNqpgW45mrVusJLZb+qCH358aZ1AdlzrBikNRgHZ8/sh1wl2GrVuyPk8DXcDqNqj1g37ANb6oMQHPJy2OZ8rBbv58yNlXo0LpU5AItW6oQBY8xNAJaVOYC0cvMsFgQKYewBrHGhv4kIa54IglwdrMqnCw02AyXUCimJtc0GQy4NCmavwUOKAxAT8ryq0a91wwfy+4W9WYlgZ2FHv+wAAAABJRU5ErkJggg==", validate=True)
+with Image.open(BytesIO(santa_skin)) as skin:
+    assert skin.size == (64, 64), "Santa helmet skin"
+    skin.verify()
+files["assets/axoria/textures/entity/player/wide/santa_helmet.png"] = santa_skin
 # Original Vengeance Jones skin supplied by the server owner (64x64 PNG).
 import base64
 files["assets/axoria/textures/entity/player/wide/jones.png"]=base64.b64decode(
@@ -1750,5 +1757,6 @@ Path("pack-info.properties").write_text(
     + "endgame_gear=2\n"
     + "guardian_countdown=1\n"
     + "guardian_earthquake_audio=1\n"
+    + "santa_helmet=1\n"
 )
 print("Published SHA-1:", sha)
