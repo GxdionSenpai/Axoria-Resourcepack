@@ -619,8 +619,8 @@ with Image.open(BytesIO(logo_data)) as validated_logo:
 # Changing this source file also triggers the existing resourcepack release
 # workflow, which updates the downloadable ZIP and its SHA-1 manifest.
 with Image.open(BytesIO(logo_data)) as logo_check:
-    if logo_check.size != (256, 118):
-        raise RuntimeError("Axoria ESC logo must be 256x118 PNG, got "+str(logo_check.size))
+    if logo_check.size != (128, 76):
+        raise RuntimeError("Axoria ESC logo must be 128x76 PNG, got "+str(logo_check.size))
 files["assets/axoria/textures/font/esc_logo.png"]=logo_data
 # Native sidebar bitmap title, anchored above the text baseline.
 files["assets/axoria/font/scoreboard_logo.json"]=json.dumps({"providers":[{"type":"bitmap","file":"axoria:font/esc_logo.png","height":28,"ascent":28,"chars":[chr(0xE001)]}]}).encode("utf-8")
