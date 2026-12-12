@@ -1746,6 +1746,45 @@ with Image.open(BytesIO(countdown_logo)) as logo:
 files["assets/axoria/textures/font/guardian_countdown.png"]=countdown_logo
 files["assets/axoria/font/guardian_countdown.json"]=json.dumps({"providers":[{"type":"bitmap","file":"axoria:font/guardian_countdown.png","height":32,"ascent":27,"chars":["\ue900"]}]}).encode()
 
+# Tutorial dungeon: owner-supplied 64x64 skin, and a hand-authored 16px crystal sprite.
+with Image.open(Path("dungeon_npc_skin.webp")) as skin:
+    assert skin.size == (64, 64)
+    rgba = skin.convert("RGBA")
+    rgba.info.clear()
+    buf = BytesIO()
+    rgba.save(buf, format="PNG", optimize=True)
+    files["assets/axoria/textures/entity/player/wide/dungeon.png"] = buf.getvalue()
+
+heal_sprite = [
+    "................",
+    ".......oo.......",
+    "......ohho......",
+    ".....ohwwho.....",
+    "....ohw++hho....",
+    "...ohw+++rrho...",
+    "...oh++++rrdo...",
+    "..oh++wwwrrddo..",
+    "..oh+wwwwwrddo..",
+    "...oh+wwrrddo...",
+    "...ohrrrddddo...",
+    "....odrrdddo....",
+    ".....oddddo.....",
+    "......oddo......",
+    ".......oo.......",
+    "................",
+]
+heal_colors = {"o":"#512735","h":"#fd9a9f","w":"#fff7dd","+":"#f55a66","r":"#c7344d","d":"#831e39"}
+heal = Image.new("RGBA",(16,16))
+for yy,row in enumerate(heal_sprite):
+    assert len(row)==16
+    for xx,pixel in enumerate(row):
+        if pixel != ".": heal.putpixel((xx,yy),tuple(bytes.fromhex(heal_colors[pixel][1:]))+(255,))
+buf=BytesIO()
+heal.save(buf,format="PNG")
+files["assets/axoria/textures/item/dungeon_heal.png"]=buf.getvalue()
+files["assets/axoria/models/item/dungeon_heal.json"]=json.dumps({"parent":"minecraft:item/generated","textures":{"layer0":"axoria:item/dungeon_heal"}}).encode()
+files["assets/axoria/items/dungeon_heal.json"]=json.dumps({"model":{"type":"minecraft:model","model":"axoria:item/dungeon_heal"}}).encode()
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)
