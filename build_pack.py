@@ -1813,6 +1813,16 @@ for layer, encoded in dungeon_breeze_originals.items():
     recolored.save(buf,format="PNG",optimize=True)
     # Item models use the block/item atlas. Keep original UV dimensions.
     files["assets/axoria/textures/item/dungeon_breeze/"+layer+".png"]=buf.getvalue()
+    hurt = original.copy()
+    for yy in range(original.height):
+        for xx in range(original.width):
+            r,g,b,a = original.getpixel((xx,yy))
+            if a:
+                v = max(r,g,b)/255
+                hurt.putpixel((xx,yy),(round(100+155*v),round(15+35*v),round(15+35*v),a))
+    buf_hurt=BytesIO()
+    hurt.save(buf_hurt,format="PNG",optimize=True)
+    files["assets/axoria/textures/item/dungeon_breeze/"+layer+"_hurt.png"]=buf_hurt.getvalue()
     files["assets/axoria/textures/entity/breeze/"+layer+"_boss.png"]=buf.getvalue()
     root="assets/minecraft/optifine/random/entity/breeze/"
     files.pop(root+layer+"2.png",None)
@@ -1847,6 +1857,11 @@ def breeze_part(name, elements):
         {"ambientocclusion":False,"textures":textures,"elements":elements},separators=(",",":")).encode()
     files["assets/axoria/items/dungeon_breeze/"+name+".json"]=json.dumps(
         {"model":{"type":"minecraft:model","model":model}},separators=(",",":")).encode()
+    hurt_textures={k:v+"_hurt" for k,v in textures.items()}
+    files["assets/axoria/models/item/dungeon_breeze/"+name+"_hurt.json"]=json.dumps(
+        {"ambientocclusion":False,"textures":hurt_textures,"elements":elements},separators=(",",":")).encode()
+    files["assets/axoria/items/dungeon_breeze/"+name+"_hurt.json"]=json.dumps(
+        {"model":{"type":"minecraft:model","model":model+"_hurt"}},separators=(",",":")).encode()
 
 breeze_part("head",[
     breeze_box((8,8,8),(0,0),"breeze",(32,32)),
@@ -1882,6 +1897,6 @@ Path("pack-info.properties").write_text(
     + "guardian_earthquake_audio=1\n"
     + "santa_helmet=1\n"
     + "scoreboard_logo=1\n"
-    + "dungeon_breeze_model=1\n"
+    + "dungeon_breeze_model=2\n"
 )
 print("Published SHA-1:", sha)
