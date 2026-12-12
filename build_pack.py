@@ -1785,6 +1785,37 @@ files["assets/axoria/textures/item/dungeon_heal.png"]=buf.getvalue()
 files["assets/axoria/models/item/dungeon_heal.json"]=json.dumps({"parent":"minecraft:item/generated","textures":{"layer0":"axoria:item/dungeon_heal"}}).encode()
 files["assets/axoria/items/dungeon_heal.json"]=json.dumps({"model":{"type":"minecraft:model","model":"axoria:item/dungeon_heal"}}).encode()
 
+# Boss-only recoloring of the original vanilla Breeze textures.
+# Random Entity Textures is supported by ETF / OptiFine-compatible clients.
+# No vanilla asset is overwritten: regular Breezes and clients without
+# random-entity support retain the original renderer and texture.
+import colorsys
+dungeon_breeze_originals = {"breeze":"iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAMFBMVEUAAADz9f/a3Or51WS/r8m1pcqrnMuVjdN6gsRsdqtXbJ0+XocyQlsrO1ImJi8ZGR3k4flAAAAAAXRSTlMAQObYZgAAAPdJREFUeNqFj81NxDAQRgcq2KUCtg7EzUkFiWnAP6IBj8Ud2SxXJHCunOx0EJfBHRpA2wErxhI4MgjxpJHnezO2ZCiIbuT7JWf4plNKOmfvq+CScff6flMFLYz+eNhXIdkoHo+HdWPgarh9+1gF5e5ByOsqKPOYgv+6T3M2KlUamgAayVEOneQa2RUqMJJpwzhSaaM0QvDOWmeds3fhyaGFKYUpUcWQYmkhxSnnNGc607yEGXJKz5c5v1yQLgPIP4Df9Au0iLnNjPWsFUL1jdAGVSMsIjbCe28bEekXjUhEIzIB/7DbQOHkbDW7DUXKldMtbM//euATo1J4Bg2umlIAAAAASUVORK5CYII=","breeze_wind":"iVBORw0KGgoAAAANSUhEUgAAAIAAAACACAMAAAD04JH5AAAAIVBMVEUAAADz9f/t8P/P0uXz9f/t8P/P0uW5vNHz9f/z9f/z9f+LMl1mAAAACnRSTlMAZ2dnhISEhKWvD8QLtQAAAVVJREFUeNrt1sF6gyAQRWHbFKLv/8KlFUGvjmL4wM35d5EB7owuMgAAAODr3PfK68/VKbk6urh46EGzlU7E6P14Rqt28+PCdPGAzpNIb8ikPeZdUiBnVqSTZB/T5BqtXUQdW8m1Wnk4dvu9vJLb+QEAwAd+Auec937zzCU+SAvJ5qdxcLCcUBompQnsKrFft3ZppPgk8jPdZzrvJF2TT2n3BqW5suG5hU+08GRASi7XWFm+y7Z8BgVfy1wHAABwwEV+7f3Pqo9iqdQerOq+jY5NFl7qJOo7MQr3Q4sPZYtFNjflssJpaPl+FqtB1aaTwdVwiQbvNeU714Zq/q8DTxtnfe9MrpbGI7rF9FArarTNq11Sjep2L63GW3dY/TczAAimIP8QUtJGvs0kiaYjusWkZUaW1qrvmbLyvssVHlOfe9oxS+1ounSnoelhAwAAAAAAwNN+AQu6I3LfkUmLAAAAAElFTkSuQmCC","breeze_eyes":"iVBORw0KGgoAAAANSUhEUgAAACAAAAAgBAMAAACBVGfHAAAAD1BMVEUAAADz9f/a3Or51WQrO1JYhjizAAAAAXRSTlMAQObYZgAAACpJREFUeNpjGHGA2YSBwdlghHhWUQBMMQohRBQFgFwhJDVMggyCCrgMAAD01wGqVD+vGgAAAABJRU5ErkJggg=="}
+for layer, encoded in dungeon_breeze_originals.items():
+    original = Image.open(BytesIO(base64.b64decode(encoded))).convert("RGBA")
+    recolored = original.copy()
+    for yy in range(original.height):
+        for xx in range(original.width):
+            r,g,b,a = original.getpixel((xx,yy))
+            if not a:
+                continue
+            h,s,v = colorsys.rgb_to_hsv(r/255,g/255,b/255)
+            # Retain exact silhouette, alpha and light/dark shading.
+            # Warm gold highlights and deep amber shadows.
+            if v < 0.12:
+                continue
+            warm = 0.055 + 0.085*v
+            sat = max(s*0.85, 0.64 if layer != "breeze_eyes" else 0.48)
+            rr,gg,bb = colorsys.hsv_to_rgb(warm,min(0.94,sat),v)
+            recolored.putpixel((xx,yy),(round(rr*255),round(gg*255),round(bb*255),a))
+    assert recolored.getchannel("A").tobytes() == original.getchannel("A").tobytes()
+    buf=BytesIO()
+    recolored.save(buf,format="PNG",optimize=True)
+    root="assets/minecraft/optifine/random/entity/breeze/"
+    files[root+layer+"2.png"]=buf.getvalue()
+    files[root+layer+".properties"]=b"skins.1=2\nname.1=pattern:*Meister des Windes*\nskins.2=1\n"
+    files["assets/axoria/textures/entity/breeze/"+layer+"_boss.png"]=buf.getvalue()
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)
