@@ -1811,10 +1811,60 @@ for layer, encoded in dungeon_breeze_originals.items():
     assert recolored.getchannel("A").tobytes() == original.getchannel("A").tobytes()
     buf=BytesIO()
     recolored.save(buf,format="PNG",optimize=True)
-    root="assets/minecraft/optifine/random/entity/breeze/"
-    files[root+layer+"2.png"]=buf.getvalue()
-    files[root+layer+".properties"]=b"skins.1=2\nname.1=pattern:*Meister des Windes*\nskins.2=1\n"
+    # Item models use the block/item atlas. Keep original UV dimensions.
+    files["assets/axoria/textures/item/dungeon_breeze/"+layer+".png"]=buf.getvalue()
     files["assets/axoria/textures/entity/breeze/"+layer+"_boss.png"]=buf.getvalue()
+    root="assets/minecraft/optifine/random/entity/breeze/"
+    files.pop(root+layer+"2.png",None)
+    files.pop(root+layer+".properties",None)
+
+# Original Breeze proportions / box UV layout, converted to Java item
+# cuboids. The plugin animates the head, three rods and three wind layers
+# independently. Each part is centered on the item display origin (8,8,8).
+def breeze_box(size, uv, texture, texture_size, offset=(0,0,0)):
+    w,h,d=size
+    u,v=uv
+    tw,th=texture_size
+    x,y,z=offset
+    def face(a,b,c,e):
+        assert 0<=min(a,c)<=max(a,c)<=tw and 0<=min(b,e)<=max(b,e)<=th
+        return {"uv":[a*16/tw,b*16/th,c*16/tw,e*16/th],"texture":"#"+texture}
+    return {"from":[8+x-w/2,8+y-h/2,8+z-d/2],
+            "to":[8+x+w/2,8+y+h/2,8+z+d/2],
+            "faces":{
+                "north":face(u+d,v+d,u+d+w,v+d+h),
+                "west":face(u,v+d,u+d,v+d+h),
+                "east":face(u+d+w,v+d,u+2*d+w,v+d+h),
+                "south":face(u+2*d+w,v+d,u+2*d+2*w,v+d+h),
+                "up":face(u+d,v,u+d+w,v+d),
+                "down":face(u+d+w,v+d,u+d+2*w,v)}}
+
+def breeze_part(name, elements):
+    model="axoria:item/dungeon_breeze/"+name
+    textures={k:"axoria:item/dungeon_breeze/"+k for k in dungeon_breeze_originals}
+    textures["particle"]=textures["breeze"]
+    files["assets/axoria/models/item/dungeon_breeze/"+name+".json"]=json.dumps(
+        {"ambientocclusion":False,"textures":textures,"elements":elements},separators=(",",":")).encode()
+    files["assets/axoria/items/dungeon_breeze/"+name+".json"]=json.dumps(
+        {"model":{"type":"minecraft:model","model":model}},separators=(",",":")).encode()
+
+breeze_part("head",[
+    breeze_box((8,8,8),(0,0),"breeze",(32,32)),
+    breeze_box((10,3,4),(4,24),"breeze_eyes",(32,32),(0,-.5,-2.2)),
+])
+breeze_part("rod",[breeze_box((2,8,2),(0,17),"breeze",(32,32))])
+breeze_part("wind_top",[
+    breeze_box((18,8,18),(0,0),"breeze_wind",(128,128)),
+    breeze_box((12,8,12),(6,6),"breeze_wind",(128,128)),
+    breeze_box((5,8,5),(105,57),"breeze_wind",(128,128)),
+])
+breeze_part("wind_mid",[
+    breeze_box((12,6,12),(74,28),"breeze_wind",(128,128)),
+    breeze_box((8,6,8),(78,32),"breeze_wind",(128,128)),
+    breeze_box((5,6,5),(49,71),"breeze_wind",(128,128)),
+])
+breeze_part("wind_bottom",[breeze_box((5,7,5),(1,83),"breeze_wind",(128,128))])
+print("Verified 5 animated Breeze item models with original gold-orange UV textures")
 
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
@@ -1832,5 +1882,6 @@ Path("pack-info.properties").write_text(
     + "guardian_earthquake_audio=1\n"
     + "santa_helmet=1\n"
     + "scoreboard_logo=1\n"
+    + "dungeon_breeze_model=1\n"
 )
 print("Published SHA-1:", sha)
