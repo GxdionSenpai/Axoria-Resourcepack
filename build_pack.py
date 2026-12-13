@@ -431,6 +431,13 @@ for base,custom,value in items:
 for base, models in grouped.items():
     vanilla = ("axoria:item/vanilla_clock" if base=="clock" else "minecraft:item/"+base)
     vanilla_model={"type":"minecraft:model","model":vanilla}
+    if base=="bow":
+        vanilla_model={"type":"minecraft:condition","property":"minecraft:using_item",
+            "on_false":{"type":"minecraft:model","model":"minecraft:item/bow"},
+            "on_true":{"type":"minecraft:range_dispatch","property":"minecraft:use_duration","scale":0.05,
+                "fallback":{"type":"minecraft:model","model":"minecraft:item/bow_pulling_0"},
+                "entries":[{"threshold":0.65,"model":{"type":"minecraft:model","model":"minecraft:item/bow_pulling_1"}},
+                           {"threshold":0.9,"model":{"type":"minecraft:model","model":"minecraft:item/bow_pulling_2"}}]}}
     if base=="crossbow":
         def crossbow_state(prefix):
             def model(suffix):
