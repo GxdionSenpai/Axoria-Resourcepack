@@ -1784,6 +1784,24 @@ heal.save(buf,format="PNG")
 files["assets/axoria/textures/item/dungeon_heal.png"]=buf.getvalue()
 files["assets/axoria/models/item/dungeon_heal.json"]=json.dumps({"parent":"minecraft:item/generated","textures":{"layer0":"axoria:item/dungeon_heal"}}).encode()
 files["assets/axoria/items/dungeon_heal.json"]=json.dumps({"model":{"type":"minecraft:model","model":"axoria:item/dungeon_heal"}}).encode()
+# All rarity variants retain the exact original crystal silhouette and shading.
+for rarity,palette in {
+    "rare":{"o":"#172b58","h":"#91c7ff","w":"#edfaff","+":"#539cff","r":"#3066cb","d":"#203b87"},
+    "epic":{"o":"#392052","h":"#d6a1ff","w":"#fff0ff","+":"#b16af0","r":"#813cc7","d":"#512580"},
+    "legendary":{"o":"#603615","h":"#ffdc83","w":"#fff9de","+":"#ffb52e","r":"#e17b14","d":"#945011"},
+    "mythic":{"o":"#5b204e","h":"#ffa8e6","w":"#fff0fa","+":"#ff62c5","r":"#d52f92","d":"#8f2065"},
+}.items():
+    name="dungeon_heal_"+rarity
+    sprite=Image.new("RGBA",(16,16))
+    for yy,row in enumerate(heal_sprite):
+        for xx,pixel in enumerate(row):
+            if pixel!=".": sprite.putpixel((xx,yy),tuple(bytes.fromhex(palette[pixel][1:]))+(255,))
+    buf=BytesIO()
+    sprite.save(buf,format="PNG")
+    files["assets/axoria/textures/item/"+name+".png"]=buf.getvalue()
+    files["assets/axoria/models/item/"+name+".json"]=json.dumps({"parent":"minecraft:item/generated","textures":{"layer0":"axoria:item/"+name}}).encode()
+    files["assets/axoria/items/"+name+".json"]=json.dumps({"model":{"type":"minecraft:model","model":"axoria:item/"+name}}).encode()
+
 
 # Boss-only recoloring of the original vanilla Breeze textures.
 # Random Entity Textures is supported by ETF / OptiFine-compatible clients.
