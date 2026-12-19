@@ -1906,6 +1906,9 @@ breeze_part("wind_mid",[
 breeze_part("wind_bottom",[breeze_box((5,7,5),(1,83),"breeze_wind",(128,128))])
 print("Verified 5 animated Breeze item models with original gold-orange UV textures")
 
+from dungeon_party import add_party_hud
+add_party_hud(files)
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)
@@ -1922,6 +1925,7 @@ Path("pack-info.properties").write_text(
     + "guardian_earthquake_audio=1\n"
     + "santa_helmet=1\n"
     + "scoreboard_logo=1\n"
+    + "dungeon_party_hud=1\n"
     + "dungeon_breeze_model=2\n"
 )
 print("Published SHA-1:", sha)
