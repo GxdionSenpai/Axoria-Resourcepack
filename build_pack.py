@@ -1938,6 +1938,7 @@ Path("pack-info.properties").write_text(
     + "vitals_hud=1\n"
     + "boss_vitals=1\n"
     + "quest_bars=1\n"
+    + "story_skins=2\n"
     + "dungeon_breeze_model=2\n"
 )
 print("Published SHA-1:", sha)
