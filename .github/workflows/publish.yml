@@ -49,6 +49,7 @@ jobs:
           ln -sf "$(python3 -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/axoria-bin/ffmpeg"
           export PATH="$RUNNER_TEMP/axoria-bin:$PATH"
           ffmpeg -version
+          python3 story_skins.py
           python3 build_pack.py
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest axoria-resourcepack.zip --clobber
@@ -72,11 +73,12 @@ jobs:
           boss_vitals_manifest="$(grep '^boss_vitals=' pack-info.properties)"
           quest_bars_manifest="$(grep '^quest_bars=' pack-info.properties)"
           story_skins_manifest="$(grep '^story_skins=' pack-info.properties)"
+          story_skin_variants_manifest="$(grep '^story_skin_variants=' pack-info.properties)"
           vitals_hud_manifest="$(grep '^vitals_hud=' pack-info.properties)"
           dungeon_breeze_manifest="$(grep '^dungeon_breeze_model=' pack-info.properties)"
           guardian_earthquake_audio_manifest="$(grep '^guardian_earthquake_audio=' pack-info.properties)"
           printf 'url=https://github.com/GxdionSenpai/Axoria-Resourcepack/releases/download/latest/%s\nsha1=%s\ngold_portal=1\nmew=1\numbra=1\n' "$versioned" "$sha" > pack-info.properties
-          printf '%s\n' "$resume_manifest" "$hope_audio_manifest" "$guardian_live_audio_manifest" "$guardian_live_timing_manifest" "$endgame_gear_manifest" "$guardian_countdown_manifest" "$guardian_earthquake_audio_manifest" "$santa_helmet_manifest" "$scoreboard_logo_manifest" "$dungeon_breeze_manifest" "$party_hud_manifest" "$vitals_hud_manifest" "$boss_vitals_manifest" "$quest_bars_manifest" "$story_skins_manifest" >> pack-info.properties
+          printf '%s\n' "$resume_manifest" "$hope_audio_manifest" "$guardian_live_audio_manifest" "$guardian_live_timing_manifest" "$endgame_gear_manifest" "$guardian_countdown_manifest" "$guardian_earthquake_audio_manifest" "$santa_helmet_manifest" "$scoreboard_logo_manifest" "$dungeon_breeze_manifest" "$party_hud_manifest" "$vitals_hud_manifest" "$boss_vitals_manifest" "$quest_bars_manifest" "$story_skins_manifest" "$story_skin_variants_manifest" >> pack-info.properties
           git config user.name 'github-actions[bot]'
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           # Publish the exact ZIP and its matching SHA-1 manifest atomically.
