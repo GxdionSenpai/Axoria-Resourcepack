@@ -1910,6 +1910,8 @@ from dungeon_party import add_party_hud
 add_party_hud(files)
 from vitals_hud import add_vitals_hud
 add_vitals_hud(files)
+from boss_vitals import add_boss_vitals
+add_boss_vitals(files)
 
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
@@ -1929,6 +1931,7 @@ Path("pack-info.properties").write_text(
     + "scoreboard_logo=1\n"
     + "dungeon_party_hud=1\n"
     + "vitals_hud=1\n"
+    + "boss_vitals=1\n"
     + "dungeon_breeze_model=2\n"
 )
 print("Published SHA-1:", sha)
