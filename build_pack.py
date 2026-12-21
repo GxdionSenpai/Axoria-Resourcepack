@@ -1511,6 +1511,32 @@ for event in story_events:
     assert files["assets/axoria/sounds/"+custom+".ogg"]==files["assets/minecraft/sounds/"+vanilla+".ogg"]
 # The existing publish workflow preserves voice_resume unchanged. Tie the
 # compatibility marker to the exact new ZIP hash without adding a separate flag.
+# Original stereo music cues for private story cinematics; keep the same proven
+# physical Minecraft namespace alias as story dialogue and publish exact lengths.
+for defs,prefix in ((story_defs,"story.music."),(story_vanilla_defs,"axoria.story.music.")):
+    for key in list(defs):
+        if key.startswith(prefix):del defs[key]
+for asset in list(files):
+    if asset.startswith(("assets/axoria/sounds/story_music/","assets/minecraft/sounds/axoria/story_music/")):
+        del files[asset]
+for name in ("journey","farewell"):
+    source=Path("audio/story_music")/(name+".ogg")
+    raw=source.read_bytes()
+    assert raw.startswith(b"OggS") and vorbis_channels(raw)==2,source
+    pcm=subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(source),"-map","0:a:0","-f","s16le","-ac","1","-ar","16000","pipe:1"],check=True,stdout=subprocess.PIPE).stdout
+    duration_ms=(len(pcm)*1000+31999)//32000
+    assert 30000<duration_ms<=120000,(source,duration_ms)
+    asset="story_music/"+name
+    event="story.music."+name
+    files["assets/axoria/sounds/"+asset+".ogg"]=raw
+    files["assets/minecraft/sounds/axoria/"+asset+".ogg"]=raw
+    story_defs[event]={"sounds":[{"name":"axoria:"+asset,"stream":True}]}
+    story_vanilla_defs["axoria."+event]={"sounds":[{"name":"minecraft:axoria/"+asset,"stream":True}]}
+    voice_resume_manifest.append(f"{event}:{duration_ms}")
+    print("Verified original cinematic score:",name,duration_ms,"ms")
+files["assets/axoria/sounds.json"]=json.dumps(story_defs).encode()
+files["assets/minecraft/sounds.json"]=json.dumps(story_vanilla_defs).encode()
+voice_resume_manifest.append("story.music.compat:1")
 voice_resume_manifest.append("story.voice.compat:1")
 voice_resume_property="voice_resume="+",".join(voice_resume_manifest)+"\n"
 
