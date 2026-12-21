@@ -1469,6 +1469,31 @@ for event in voice_ids:
     print("Verified dialogue resume clips:",event,duration_ms,"ms")
 files["assets/axoria/sounds.json"]=json.dumps(voice_defs).encode()
 assert len(voice_resume_manifest)==27,voice_resume_manifest
+# Owner-supplied German story lines; each clip is independently keyed by
+# SHA-256(actor + newline + exact German text). Export the real decoded
+# duration together with the other voice metadata, without resume variants.
+story_defs=json.loads(files["assets/axoria/sounds.json"])
+for event in list(story_defs):
+    if event.startswith("story.voice."):
+        del story_defs[event]
+for asset in list(files):
+    if asset.startswith("assets/axoria/sounds/story/"):
+        del files[asset]
+for source in sorted(Path("audio/story").glob("*.ogg")):
+    key=source.stem
+    assert len(key)==24 and all(c in "0123456789abcdef" for c in key),source
+    raw=source.read_bytes()
+    assert raw.startswith(b"OggS") and vorbis_channels(raw)==2,source
+    pcm=subprocess.run(["ffmpeg","-nostdin","-v","error","-i",str(source),"-map","0:a:0","-f","s16le","-ac","1","-ar","16000","pipe:1"],check=True,stdout=subprocess.PIPE).stdout
+    duration_ms=(len(pcm)*1000+31999)//32000
+    assert 0<duration_ms<=300000,(source,duration_ms)
+    event="story.voice."+key
+    asset="story/"+key
+    files["assets/axoria/sounds/"+asset+".ogg"]=raw
+    story_defs[event]={"sounds":[{"name":"axoria:"+asset,"stream":True}]}
+    voice_resume_manifest.append(f"{event}:{duration_ms}")
+    print("Verified story dialogue:",key,duration_ms,"ms")
+files["assets/axoria/sounds.json"]=json.dumps(story_defs).encode()
 voice_resume_property="voice_resume="+",".join(voice_resume_manifest)+"\n"
 
 # Jones now uses MCCinema. Do not send the obsolete inventory video assets,
