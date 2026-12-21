@@ -7,7 +7,8 @@ from io import BytesIO
 from PIL import Image, ImageDraw
 import random
 
-VARIANTS = 32
+VARIANTS = 32  # Keep the existing paths intact for older plugins.
+GENDERED_VARIANTS = 64
 ROLES = ("guard","noble","scholar","smith","sailor","villager","farmer","merchant","healer","miner")
 
 def rgb(s):
@@ -131,7 +132,7 @@ def pocket(f,x,y,w,c,trim):
     f.row(y+2,x+1,x+w-1,c);f.row(y+3,x,x+w-1,shade(c,-.42))
     f.p(x+w//2,y+1,trim)
 
-def hair_head(base,outer,skin,hair,eye,hstyle,beard,features,role,cloth,accent,style):
+def hair_head(base,outer,skin,hair,eye,hstyle,beard,features,role,cloth,accent,style,presentation=None,edition=0):
     paint(base,skin,"skin")
     face=base["front"]; hat=outer["front"]
     paint({"top":base["top"]},hair,"hair",hstyle)
@@ -188,6 +189,34 @@ def hair_head(base,outer,skin,hair,eye,hstyle,beard,features,role,cloth,accent,s
         for x,y in ((1,5),(2,5),(5,5),(6,5)):face.p(x,y,mix(skin,rgb("8c563e"),.33))
     if features=="elder":
         face.p(0,4,shade(skin,-.27));face.p(7,4,shade(skin,-.27));face.p(1,6,shade(skin,-.18));face.p(6,6,shade(skin,-.18))
+    if presentation=="female":
+        # A visible open face instead of a beard/moustache. Vary lashes,
+        # brows, lip shape, earrings and freckles at native pixel scale.
+        lash=shade(hair,-.25)
+        for x in (1,6):face.p(x,3,lash)
+        face.p(2,3,shade(hair,-.04));face.p(5,3,shade(hair,-.04))
+        face.p(1,4,shade(LIGHT,.16));face.p(6,4,shade(LIGHT,.16))
+        face.p(2,4,shade(eye,-.18));face.p(5,4,shade(eye,-.18))
+        # No heavy shadow under the nose/chin (it reads as facial hair at
+        # Minecraft's small scale). Keep the face clear and express the mouth
+        # with two softly coloured pixels.
+        face.p(3,5,shade(skin,.07));face.p(4,5,shade(skin,-.06))
+        lip=mix(skin,rgb("b45b70"),.40+(edition%3)*.07)
+        face.p(3,6,shade(lip,.10));face.p(4,6,shade(lip,-.02))
+        face.row(7,2,5,shade(skin,-.04))
+        if features!="freckles":
+            for x in (1,6):face.p(x,5,mix(skin,rgb("c97776"),.24))
+        if edition%3==0:
+            hat.p(0,6,shade(accent,.24));hat.p(7,6,shade(accent,.24))
+        # Fringe/top highlights are more legible than a flat cap.
+        for x,y in ((2,0),(3,1),(5,0)):hat.p(x,y,shade(hair,.18))
+    elif presentation=="male":
+        # Distinct brows and nose; a large part of the male collection remains clean-shaven.
+        if edition%2==0:
+            face.p(1,3,shade(hair,-.28));face.p(2,3,shade(hair,-.10))
+            face.p(5,3,shade(hair,-.10));face.p(6,3,shade(hair,-.28))
+        if beard==0 and edition%4==3:
+            for x in (1,2,5,6):face.p(x,7,mix(skin,hair,.28))
     # Role-specific headwear (on the hat layer), designed around visible eyes.
     headwear={
         "guard":("helmet","helmet","band","helmet","hood","helmet","circlet","fur"),
@@ -201,6 +230,14 @@ def hair_head(base,outer,skin,hair,eye,hstyle,beard,features,role,cloth,accent,s
         "healer":("hood","hairpin","band","spectacles","hood","hairpin","circlet","cap"),
         "miner":("lamp","goggles","cap","lamp","bandana","lamp","fur","goggles")
     }[role][style]
+    if presentation=="female":
+        # Leave plenty of distinctly styled hair visible, including on warriors
+        # and artisans; alternate practical protective headwear with open faces.
+        if headwear in ("hood","cap","fur","straw","helmet","lamp") and edition%8 not in (3,6):
+            headwear=("hairpin","band","circlet","bandana")[style%4]
+        if headwear=="hairpin" and edition%3==0:headwear="circlet"
+    elif presentation=="male" and headwear in ("hood","helmet","fur","cap") and edition%4==1:
+        headwear="band"
     if headwear in ("helmet","hood","cap","straw","lamp","fur"):
         material={"helmet":STEEL,"hood":cloth,"cap":shade(cloth,-.13),"straw":rgb("bb9350"),
                   "lamp":shade(LEATHER,.04),"fur":rgb("a29685")}[headwear]
@@ -495,17 +532,91 @@ def skin(role,variant):
             assert all(im.getpixel((f.x+x,f.y+y))[3]==255 for y in range(f.h) for x in range(f.w)),(role,variant,f.x,f.y)
     result=BytesIO();im.save(result,format="PNG",optimize=True);return result.getvalue()
 
+def gendered_skin(role,presentation,variant):
+    """Native 64x64 skin. Female designs use the actual slim-arm UV net;
+    male designs use the classic wide-arm net. Both have varied hair, ages,
+    colours, and practical medieval outfits in every profession."""
+    if role not in ROLES or presentation not in ("female","male") or not 0<=variant<GENDERED_VARIANTS:
+        raise ValueError((role,presentation,variant))
+    n=ROLES.index(role); style=variant//8; edition=variant%8
+    rng=random.Random(f"Axoria-story-v4:{role}:{presentation}:{variant}")
+    cloth,accent,pants,under=map(rgb,PALETTES[role][(edition+style*3)%4].split())
+    # Eight colour editions per outfit, not just changes to the face.
+    if edition>=4:
+        cloth=mix(cloth,rgb(("273a59","803e5d","4a7660","a27446")[style%4]),.48)
+        accent=mix(accent,rgb(("f3e5b4","a9d8e6","e6a99b","c5c6e8")[edition%4]),.52)
+        pants=shade(pants,-.16 if style%2 else .12)
+    cloth=shade(cloth,[-.06,.035,.02,-.03][style%4])
+    skin_tone=SKINS[rng.randrange(len(SKINS))]
+    hair=HAIRS[rng.randrange(len(HAIRS))]
+    eye=EYES[rng.randrange(len(EYES))]
+    if presentation=="female":
+        # Most characters have long, bobbed, braided or tied hair; some have
+        # short practical cuts, and some wear helmets or hoods.
+        hstyle=(2,4,6,9,2,4,6,7)[(edition+style+n)%8]
+        beard=0
+        # Avoid skin-coloured hair, which makes the distinct hair silhouette
+        # disappear in bright shaders. Retain the full variety of skin tones.
+        if sum(abs(a-b) for a,b in zip(skin_tone,hair))<115:
+            hair=rgb("34232e") if sum(skin_tone)>360 else rgb("d9b670")
+        features=("none","freckles","none","scar","none","freckles","elder","none")[(edition+style*3+n)%8]
+    else:
+        hstyle=(0,1,3,5,7,8,2,9)[(edition+style*3+n)%8]
+        beard=(0,0,1,2,0,3,0,1)[(edition+style+n)%8]
+        features=("none","scar","freckles","none","elder","none","scar","none")[(edition+style+n)%8]
+    if features=="elder":hair=mix(hair,rgb("b5b3ab"),.72)
+    im=Image.new("RGBA",(64,64),(0,0,0,0))
+    head=uv(im,0,0,8,8,8); hat=uv(im,32,0,8,8,8)
+    hair_head(head,hat,skin_tone,hair,eye,hstyle,beard,features,role,cloth,accent,style,presentation,edition)
+    torso=uv(im,16,16,8,12,4); jacket=uv(im,16,32,8,12,4)
+    garment=body(torso,jacket,cloth,accent,pants,under,skin_tone,hair,role,style,variant,hstyle)
+    if presentation=="female" and hstyle in (2,4,6,9):
+        # Actual second-layer strands, side braids or ponytails with variable
+        # lengths, extending from the head onto the front/back of the costume.
+        front=jacket["front"]; back=jacket["back"]
+        length=3+(variant%5)
+        # Keep characteristic side locks/braids on the front, even on guards.
+        # The outer jacket layer makes them a raised, rather than flat,
+        # silhouette. One- and two-sided designs are deliberately different.
+        sides=(0,7) if hstyle in (2,4) else (0,) if hstyle==6 else (7,)
+        for x in sides:
+            inner=1 if x==0 else 6
+            for y in range(length):
+                front.p(x,y,shade(hair,.16 if y%3==0 else -.10))
+                if y<length-2:front.p(inner,y,shade(hair,-.08 if y%3==0 else .09))
+            front.p(x,length-1,shade(accent,.24))
+            if length>4:front.p(x,length,shade(hair,-.13))
+        if hstyle in (4,9):
+            for y in range(length+1):
+                x=(3 if hstyle==9 else 5)+(y%3==1)
+                back.p(x,y,shade(hair,.15 if y%3==1 else -.10));back.p(x-1,y,shade(hair,-.11))
+            back.row(length,2 if hstyle==9 else 4,3 if hstyle==9 else 5,shade(accent,.16))
+    width=3 if presentation=="female" else 4
+    right=uv(im,40,16,width,12,4);left=uv(im,32,48,width,12,4)
+    arm(right,uv(im,40,32,width,12,4),cloth,accent,under,skin_tone,role,style,garment,0)
+    arm(left,uv(im,48,48,width,12,4),cloth,accent,under,skin_tone,role,style,garment,1)
+    rleg=uv(im,0,16,4,12,4);lleg=uv(im,16,48,4,12,4)
+    leg(rleg,uv(im,0,32,4,12,4),pants,cloth,accent,role,style,garment,0)
+    leg(lleg,uv(im,0,48,4,12,4),pants,cloth,accent,role,style,garment,1)
+    for net in (head,torso,right,left,rleg,lleg):
+        for f in net.values():
+            assert all(im.getpixel((f.x+x,f.y+y))[3]==255 for y in range(f.h) for x in range(f.w)),(role,presentation,variant,f.x,f.y)
+    result=BytesIO();im.save(result,format="PNG",optimize=True);return result.getvalue()
+
 def add_story_skins(files):
     for role in ROLES:
         for variant in range(VARIANTS):
             files[f"assets/axoria/textures/entity/player/wide/story_{role}_{variant}.png"]=skin(role,variant)
+        for presentation,model in (("female","slim"),("male","wide")):
+            for variant in range(GENDERED_VARIANTS):
+                files[f"assets/axoria/textures/entity/player/{model}/story_{presentation}_{role}_{variant}.png"]=gendered_skin(role,presentation,variant)
 
 if __name__=="__main__":
     files={};add_story_skins(files)
-    assert len(files)==len(ROLES)*VARIANTS
+    assert len(files)==len(ROLES)*(VARIANTS+2*GENDERED_VARIANTS)
     assert len(set(files.values()))==len(files),"Duplicated skins"
     for name,data in files.items():
         with Image.open(BytesIO(data)) as im:
             assert im.size==(64,64) and im.mode=="RGBA"
             im.verify()
-    print(f"{len(files)} distinct original 64x64 skins with complete base UVs and detailed outer layers")
+    print(f"{len(files)} distinct original 64x64 skins ({len(ROLES)*2*GENDERED_VARIANTS} gendered), complete base UVs, slim/wide models and detailed outer layers")
