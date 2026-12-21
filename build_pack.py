@@ -1473,11 +1473,15 @@ assert len(voice_resume_manifest)==27,voice_resume_manifest
 # SHA-256(actor + newline + exact German text). Export the real decoded
 # duration together with the other voice metadata, without resume variants.
 story_defs=json.loads(files["assets/axoria/sounds.json"])
+story_vanilla_defs=json.loads(files.get("assets/minecraft/sounds.json",b"{}"))
+for event in list(story_vanilla_defs):
+    if event.startswith("axoria.story.voice."):
+        del story_vanilla_defs[event]
 for event in list(story_defs):
     if event.startswith("story.voice."):
         del story_defs[event]
 for asset in list(files):
-    if asset.startswith("assets/axoria/sounds/story/"):
+    if asset.startswith(("assets/axoria/sounds/story/","assets/minecraft/sounds/axoria/story/")):
         del files[asset]
 for source in sorted(Path("audio/story").glob("*.ogg")):
     key=source.stem
@@ -1491,9 +1495,23 @@ for source in sorted(Path("audio/story").glob("*.ogg")):
     asset="story/"+key
     files["assets/axoria/sounds/"+asset+".ogg"]=raw
     story_defs[event]={"sounds":[{"name":"axoria:"+asset,"stream":True}]}
+    # Match the proven Guardian NPC voice workaround: physical vanilla-namespace
+    # alias, stereo Vorbis and no positional attenuation.
+    files["assets/minecraft/sounds/axoria/"+asset+".ogg"]=raw
+    story_vanilla_defs["axoria."+event]={"sounds":[{"name":"minecraft:axoria/"+asset,"stream":True}]}
     voice_resume_manifest.append(f"{event}:{duration_ms}")
     print("Verified story dialogue:",key,duration_ms,"ms")
 files["assets/axoria/sounds.json"]=json.dumps(story_defs).encode()
+files["assets/minecraft/sounds.json"]=json.dumps(story_vanilla_defs).encode()
+story_events=[event for event in story_defs if event.startswith("story.voice.")]
+assert len(story_events)==34,story_events
+for event in story_events:
+    custom=story_defs[event]["sounds"][0]["name"].split(":",1)[1]
+    vanilla=story_vanilla_defs["axoria."+event]["sounds"][0]["name"].split(":",1)[1]
+    assert files["assets/axoria/sounds/"+custom+".ogg"]==files["assets/minecraft/sounds/"+vanilla+".ogg"]
+# The existing publish workflow preserves voice_resume unchanged. Tie the
+# compatibility marker to the exact new ZIP hash without adding a separate flag.
+voice_resume_manifest.append("story.voice.compat:1")
 voice_resume_property="voice_resume="+",".join(voice_resume_manifest)+"\n"
 
 # Jones now uses MCCinema. Do not send the obsolete inventory video assets,
