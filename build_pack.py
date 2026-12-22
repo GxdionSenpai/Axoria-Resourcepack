@@ -1530,13 +1530,13 @@ for name in ("journey","farewell"):
     event="story.music."+name
     files["assets/axoria/sounds/"+asset+".ogg"]=raw
     files["assets/minecraft/sounds/axoria/"+asset+".ogg"]=raw
-    story_defs[event]={"sounds":[{"name":"axoria:"+asset,"stream":True}]}
-    story_vanilla_defs["axoria."+event]={"sounds":[{"name":"minecraft:axoria/"+asset,"stream":True}]}
+    story_defs[event]={"sounds":[{"name":"axoria:"+asset,"stream":True,"attenuation_distance":256}]}
+    story_vanilla_defs["axoria."+event]={"sounds":[{"name":"minecraft:axoria/"+asset,"stream":True,"attenuation_distance":256}]}
     voice_resume_manifest.append(f"{event}:{duration_ms}")
     print("Verified original cinematic score:",name,duration_ms,"ms")
 files["assets/axoria/sounds.json"]=json.dumps(story_defs).encode()
 files["assets/minecraft/sounds.json"]=json.dumps(story_vanilla_defs).encode()
-voice_resume_manifest.append("story.music.compat:1")
+voice_resume_manifest.append("story.music.compat:2")
 voice_resume_manifest.append("story.voice.compat:1")
 voice_resume_property="voice_resume="+",".join(voice_resume_manifest)+"\n"
 
