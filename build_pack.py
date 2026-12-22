@@ -1519,7 +1519,7 @@ for defs,prefix in ((story_defs,"story.music."),(story_vanilla_defs,"axoria.stor
 for asset in list(files):
     if asset.startswith(("assets/axoria/sounds/story_music/","assets/minecraft/sounds/axoria/story_music/")):
         del files[asset]
-for name in ("journey","farewell"):
+for name in ("journey","farewell","neria","rhea","ilyra"):
     source=Path("audio/story_music")/(name+".ogg")
     raw=source.read_bytes()
     assert raw.startswith(b"OggS") and vorbis_channels(raw)==2,source
@@ -1536,7 +1536,7 @@ for name in ("journey","farewell"):
     print("Verified original cinematic score:",name,duration_ms,"ms")
 files["assets/axoria/sounds.json"]=json.dumps(story_defs).encode()
 files["assets/minecraft/sounds.json"]=json.dumps(story_vanilla_defs).encode()
-voice_resume_manifest.append("story.music.compat:2")
+voice_resume_manifest.append("story.music.compat:3")
 voice_resume_manifest.append("story.voice.compat:1")
 voice_resume_property="voice_resume="+",".join(voice_resume_manifest)+"\n"
 
