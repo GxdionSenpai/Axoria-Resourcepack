@@ -1987,6 +1987,31 @@ add_boss_vitals(files)
 from quest_bars import add_quest_bars
 add_quest_bars(files)
 
+# Short dialogue and effects share the regular decoded-sound pool, rather
+# than competing with long streaming songs/cinematics. Keep all identifiers
+# and recordings identical; only the loading policy changes. Do not preload
+# the hundreds of resume variants, which would waste client memory.
+for namespace,prefix in (("axoria",""),("minecraft","axoria.")):
+    definitions_path=f"assets/{namespace}/sounds.json"
+    defs=json.loads(files[definitions_path])
+    for event,definition in defs.items():
+        name=event[len(prefix):] if event.startswith(prefix) else ""
+        if not (name=="advent.santa_greeting" or name.startswith((
+            "guardian.gxdion_quest_","story.voice.","voice_resume.","guardian.earthquake_"
+        )) or name in ("guardian.elder_intro","guardian.elder_death","pet.meaw.cry","pet.umbra.cry")
+            or (name.startswith("guardian.live.") and not name.startswith("guardian.live.music_"))):
+            continue
+        for sound in definition["sounds"]:
+            if not isinstance(sound,dict) or sound.get("type","file")!="file":continue
+            ns,relative=sound["name"].split(":",1)
+            asset=f"assets/{ns}/sounds/{relative}.ogg"
+            assert asset in files and files[asset].startswith(b"OggS"),(event,asset)
+            sound["stream"]=False
+            if name=="advent.santa_greeting" or name.startswith("pet."):
+                sound["preload"]=True
+    files[definitions_path]=json.dumps(defs).encode()
+print("Verified buffered dialogue and effects; long scores remain streamed.")
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)

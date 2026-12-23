@@ -5,6 +5,7 @@ on:
     paths:
       - 'source-pack.zip'
       - 'build_pack.py'
+      - 'verify_sound_delivery.py'
       - 'dungeon_party.py'
       - 'vitals_hud.py'
       - 'boss_vitals.py'
@@ -54,6 +55,7 @@ jobs:
           python3 story_skins.py
           python3 build_pack.py
           python3 story_ambience.py
+          python3 verify_sound_delivery.py
           if gh release view latest >/dev/null 2>&1; then
             gh release upload latest axoria-resourcepack.zip --clobber
           else
