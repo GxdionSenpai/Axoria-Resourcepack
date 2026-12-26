@@ -23,6 +23,19 @@ with zipfile.ZipFile("axoria-resourcepack.zip") as pack:
     assert len(story)==34
     for event in story:
         short(ax,event);short(mc,"axoria."+event)
+    tutorial_ids=["welcome","island","daily","shop","bank","auction","treasure","booster","machines","luxury","evolution","battlepass","dungeon","event","guardian","hope","progression","academy","finish"]
+    manifest=dict(entry.split(":",1) for entry in next(line for line in open("pack-info.properties") if line.startswith("voice_resume=")).strip().split("=",1)[1].split(","))
+    tutorial=[e for e in ax if e.startswith("tutorial.voice.")]
+    assert set(tutorial)=={"tutorial.voice."+name for name in tutorial_ids}
+    for event in tutorial:
+        short(ax,event);short(mc,"axoria."+event)
+        a=ax[event]["sounds"][0]["name"].split(":",1)[1]
+        m=mc["axoria."+event]["sounds"][0]["name"].split(":",1)[1]
+        assert pack.read("assets/axoria/sounds/"+a+".ogg")==pack.read("assets/minecraft/sounds/"+m+".ogg"),event
+        assert 8000<int(manifest[event])<20000,event
+        for offset in range(2,(int(manifest[event])+999)//1000,2):
+            if int(manifest[event])-offset*1000>=100:short(ax,f"voice_resume.{event}.{offset}")
+    print(f"Verified published tutorial: {len(tutorial)} stereo narrator voices, matching alias and duration metadata.")
     resume=[e for e in ax if e.startswith("voice_resume.")]
     assert resume
     for event in resume:short(ax,event)

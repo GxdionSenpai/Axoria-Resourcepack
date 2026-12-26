@@ -1433,6 +1433,22 @@ for namespace,prefix in (("axoria",""),("minecraft","axoria.")):
                 ns,relative=sound["name"].split(":",1)
                 assert vorbis_channels(files[f"assets/{ns}/sounds/{relative}.ogg"])==2,event
 
+# The owner-recorded spawn tutorial: exact, independently cut German chapters.
+# The same stereo physical aliases and buffered playback as other dialogue.
+tutorial_ids=["welcome","island","daily","shop","bank","auction","treasure","booster","machines","luxury","evolution","battlepass","dungeon","event","guardian","hope","progression","academy","finish"]
+tutorial_sources=Path("audio/tutorial")
+assert {p.stem for p in tutorial_sources.glob("*.ogg")}==set(tutorial_ids)
+for namespace,prefix,asset_root in (("axoria","",""),("minecraft","axoria.","axoria/")):
+    path=f"assets/{namespace}/sounds.json"
+    defs=json.loads(files.get(path,b"{}"))
+    for name in tutorial_ids:
+        raw=(tutorial_sources/(name+".ogg")).read_bytes()
+        assert raw.startswith(b"OggS") and vorbis_channels(raw)==2,name
+        asset=asset_root+"tutorial/voice/"+name
+        files[f"assets/{namespace}/sounds/{asset}.ogg"]=raw
+        defs[prefix+"tutorial.voice."+name]={"sounds":[{"name":namespace+":"+asset,"stream":False}]}
+    files[path]=json.dumps(defs).encode()
+
 # A dimension change resets Minecraft's sound engine. Vanilla has no
 # seek packet, so build complete remaining-dialogue clips every two seconds.
 # Only one set per dialogue (not per namespace alias). Normal playback still
@@ -1440,6 +1456,7 @@ for namespace,prefix in (("axoria",""),("minecraft","axoria.")):
 voice_resume_manifest=[]
 voice_defs=json.loads(files["assets/axoria/sounds.json"])
 voice_ids=["advent.santa_greeting"]+[f"guardian.gxdion_quest_{i:02d}" for i in range(1,25)]+["guardian.elder_intro","guardian.elder_death"]
+voice_ids += ["tutorial.voice."+name for name in tutorial_ids]
 for event in voice_ids:
     if event not in voice_defs:
         continue
@@ -1468,7 +1485,7 @@ for event in voice_ids:
             voice_defs[f"voice_resume.{event}.{offset}"]={"sounds":[{"name":"axoria:"+asset,"stream":True}]}
     print("Verified dialogue resume clips:",event,duration_ms,"ms")
 files["assets/axoria/sounds.json"]=json.dumps(voice_defs).encode()
-assert len(voice_resume_manifest)==27,voice_resume_manifest
+assert len(voice_resume_manifest)==27+len(tutorial_ids),voice_resume_manifest
 # Owner-supplied German story lines; each clip is independently keyed by
 # SHA-256(actor + newline + exact German text). Export the real decoded
 # duration together with the other voice metadata, without resume variants.
@@ -1997,7 +2014,7 @@ for namespace,prefix in (("axoria",""),("minecraft","axoria.")):
     for event,definition in defs.items():
         name=event[len(prefix):] if event.startswith(prefix) else ""
         if not (name=="advent.santa_greeting" or name.startswith((
-            "guardian.gxdion_quest_","story.voice.","voice_resume.","guardian.earthquake_"
+            "guardian.gxdion_quest_","story.voice.","tutorial.voice.","voice_resume.","guardian.earthquake_"
         )) or name in ("guardian.elder_intro","guardian.elder_death","pet.meaw.cry","pet.umbra.cry")
             or (name.startswith("guardian.live.") and not name.startswith("guardian.live.music_"))):
             continue
