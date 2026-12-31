@@ -455,29 +455,15 @@ for base, models in grouped.items():
                             {"threshold":1.0,"model":model("_pulling_2")}]}}}
         vanilla_model=crossbow_state("minecraft:item/crossbow")
     if base=="trident":
-        # Tridents do NOT have a generic flat item-model fallback when held.
-        # Vanilla uses a 2D item in GUI/ground/fixed, and a special 3D
-        # trident renderer in first/third person. Preserve both contexts.
-        # Without this, players see the purple/black missing model in hand.
-        trident_special=lambda base_name: {
-            "type":"minecraft:special",
-            "base":"minecraft:item/"+base_name,
-            "model":{"type":"minecraft:trident"}
-        }
-        vanilla_model={
-            "type":"minecraft:select",
-            "property":"minecraft:display_context",
-            "cases":[{
-                "when":["gui","ground","fixed"],
-                "model":{"type":"minecraft:model","model":"minecraft:item/trident"}
-            }],
-            "fallback":{
-                "type":"minecraft:condition",
-                "property":"minecraft:using_item",
-                "on_true":trident_special("trident_throwing"),
-                "on_false":trident_special("trident_in_hand")
-            }
-        }
+        # Do not recreate the vanilla trident renderer. Its 3D hand
+        # transforms are supplied by the exact Minecraft client version.
+        # Only tagged custom tridents use dedicated item_model assets.
+        for custom,value in models:
+            files["assets/axoria/items/"+custom+".json"]=json.dumps({
+                "model":{"type":"minecraft:model","model":"axoria:item/"+custom}
+            },separators=(",",":")).encode()
+        files.pop("assets/minecraft/items/trident.json",None)
+        continue
     if base=="chest":
         def chest_model(texture):
             return {"type":"minecraft:special","base":"minecraft:item/chest",
@@ -2029,6 +2015,14 @@ for namespace,prefix in (("axoria",""),("minecraft","axoria.")):
     files[definitions_path]=json.dumps(defs).encode()
 print("Verified buffered dialogue and effects; long scores remain streamed.")
 
+# The previous pack is used as input; remove any inherited vanilla override.
+files.pop("assets/minecraft/items/trident.json",None)
+assert "assets/minecraft/items/trident.json" not in files
+for trident in ("abyss_dreizack","s1_elderdreizack"):
+    assert json.loads(files["assets/axoria/items/"+trident+".json"])["model"]["model"]=="axoria:item/"+trident
+    assert "assets/axoria/models/item/"+trident+".json" in files
+print("Verified vanilla trident renderer is untouched; custom models are isolated.")
+
 with zipfile.ZipFile(out, "w", compression=zipfile.ZIP_DEFLATED) as result_zip:
     for path, content in files.items():
         result_zip.writestr(path, content)
@@ -2041,6 +2035,7 @@ Path("pack-info.properties").write_text(
     + "guardian_live_audio="+str(guardian_live_audio)+"\n"
     + "guardian_live_timing="+("2" if guardian_live_audio else "0")+"\n"
     + "endgame_gear=2\n"
+    + "isolated_trident_models=1\n"
     + "guardian_countdown=1\n"
     + "guardian_earthquake_audio=1\n"
     + "santa_helmet=1\n"
